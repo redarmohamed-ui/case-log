@@ -1302,10 +1302,11 @@ function isoDay(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getD
 function since(t){const s=Math.round((Date.now()-t)/1000);if(s<60)return'just now';const m=Math.round(s/60);if(m<60)return plural(m,'minute')+' ago';const h=Math.round(m/60);if(h<24)return plural(h,'hour')+' ago';return'on '+fmtD(isoDay(new Date(t)))}
 function paintSync(){
   const on=!!sync,peer=on&&sync.peerSeen,host=on&&sync.role==='host',info=$('#syncInfo');
-  $('#syncSetup').hidden=on;$('#syncJoin').hidden=on;$('#syncNowBtn').hidden=!peer;$('#syncShowQR').hidden=!host;$('#syncOff').hidden=!on;
+  $('#syncSetup').hidden=on;$('#syncJoin').hidden=on||!coarse;$('#syncNowBtn').hidden=!peer;$('#syncShowQR').hidden=!host;$('#syncOff').hidden=!on;
+  $('#syncSetup').classList.toggle('pri',!coarse);$('#syncJoin').classList.toggle('pri',coarse);$('#syncJoin').style.order=coarse?'-1':'';
   $('#syncNowBtn').disabled=syncBusy;
   let t;
-  if(!on)t='Keep your iPhone and computer up to date through your own Supabase project. Everything is encrypted before it leaves this device, and Supabase deletes each item once your other device has it.';
+  if(!on)t=coarse?'To sync with your computer, press Set up sync on the computer first. Then tap Pair by scanning here and scan the code it shows.':'Set up sync on this computer, then pair your iPhone by scanning the code shown here. Everything is encrypted before it leaves the device, and Supabase deletes each item once your other device has it.';
   else if(syncErr)t=SYNC_ERR[syncErr]||'Sync problem. It will try again.';
   else if(!peer)t='Waiting for your other device. On your iPhone, open Case Log, tap Pair by scanning, and scan the pairing code.';
   else if(syncBusy)t=syncMsg||'Syncing…';
@@ -1321,6 +1322,7 @@ function openPanel(st){
     T.textContent='Set up sync';
     B.innerHTML='<ol class="steps"><li>In your Supabase project, open <b>SQL Editor</b>, paste the setup script and press <b>Run</b>.<br><button type="button" class="btn sm" data-sp="copysql">Copy setup script</button></li><li>Copy the <b>Project URL</b> (Project Settings → Data API, or the <b>Connect</b> button at the top) and the <b>publishable</b> key (Project Settings → API Keys; older projects call it <b>anon public</b>) into the boxes below.</li></ol><label class="fld2"><span>Project URL</span><input id="spUrl" autocomplete="off" spellcheck="false" placeholder="https://abcdefghijklmnop.supabase.co"></label><label class="fld2"><span>Publishable key</span><input id="spKey" autocomplete="off" spellcheck="false" placeholder="sb_publishable_…"></label>';
     F.innerHTML='<button type="button" class="btn" data-sp="close">Cancel</button><button type="button" class="btn pri" id="spOk" data-sp="connect">Connect</button>';
+    $('#spUrl').value=LS.get('ncl.supaUrl')||'';$('#spKey').value=LS.get('ncl.supaKey')||'';
   }else if(st==='qr'){
     T.textContent='Pair your iPhone';
     B.innerHTML='<div class="qrbox"><div id="spQR"><p class="muted">Making the code…</p></div><p id="spQRStatus" class="muted" aria-live="polite"></p></div><ol class="steps"><li>On your iPhone, open Case Log from its Home Screen icon.</li><li>In the <b>Sync</b> box, tap <b>Pair by scanning</b> and point the camera at this code.</li></ol><p class="small">This code holds the key that unlocks your synced cases. Don’t photograph it or share it.</p>';
@@ -1350,6 +1352,8 @@ async function renderQR(el,text){
 }
 async function showPairQR(){openPanel('qr');try{await renderQR($('#spQR'),pairCode())}catch(e){spErr('The pairing code couldn’t be drawn. Reload the app and try again.')}}
 async function spConnect(btn){
+  const u=$('#spUrl').value.trim(),k=$('#spKey').value.trim();
+  LS.set('ncl.supaUrl',u);if(!/^sb_secret_/.test(k)&&jwtRole(k)!=='service_role')LS.set('ncl.supaKey',k);
   spErr('');busy(btn,'Checking…');
   try{const cfg=await testSupabase($('#spUrl').value,$('#spKey').value);await createPairing(cfg);await showPairQR()}
   catch(e){unbusy(btn);spErr(SETUP_ERR[e&&e.code]||SYNC_ERR[e&&e.code]||'Couldn’t connect'+(e&&e.status?' (error '+e.status+')':'')+'.')}
@@ -1362,7 +1366,8 @@ async function startScan(){
     scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   }catch(e){
     if(spState!=='scan')return;
-    spErr(e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for Case Log, or paste the code instead.':e&&e.name==='NotFoundError'?'No camera was found. Paste the code instead.':'The camera couldn’t start. Paste the code instead.');
+    stopScan();openPanel('paste');
+    spErr(e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for Case Log, or paste the code below.':e&&e.name==='NotFoundError'?'No camera was found on this device. Pair from your iPhone instead, or paste the code below.':'The camera couldn’t start. Paste the code below instead.');
     return;
   }
   if(spState!=='scan'){stopScan();return}

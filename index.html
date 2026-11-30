@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' blob: https://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Case Log</title>
+<meta name="description" content="Neurosurgery case log. Patient records stay on this device.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0a5c53" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b3a34" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Case Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+/* VOICE work: a resident's clinical logbook, calm and exact
+   IDEA the hospital case sheet with ruled sections, scans pinned to a radiology light box
+   PICTURE the case sheet itself; each scan sits on a black film tile with its MRI, CT or X-ray marker
+   COLOUR white ground, near-black ink, theatre green leading, film black, recording red as the accent
+   TYPE the phone's own system face (SF Pro and SF Arabic on iPhone), bold titles
+   LAYOUT laptop: green band with title and counts, case list left, sheet right; phone: list, then the sheet full screen */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0f1a1b;--mute:#53605d;--line:#d3dcd9;--panel:#f1f5f4;--field:#ffffff;--green:#0a5c53;--on-green:#ffffff;--band:#0a5c53;--red:#c8291e;--sel:#e3f0ed;--tint:#eef6f4;--warn:#fdf1ef;--film:#0a0c0d;--film-line:#2c3437;--film-ink:#e8eef0;--film-mute:#9aa7ac;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans","Noto Sans Arabic",Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1312;--ink:#e3ebe9;--mute:#98a9a5;--line:#2b3836;--panel:#141d1c;--field:#0f1716;--green:#5cc6b4;--on-green:#03211d;--band:#0b3a34;--red:#ff6a5c;--sel:#15302c;--tint:#122522;--warn:#2a1715}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:hidden}
+[hidden]{display:none!important}
+img{max-width:100%}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:30}
+.top{background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:22px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1440px;margin-inline:auto}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{width:46px;height:46px;flex:none}
+h1{margin:0;font-size:clamp(30px,3.4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+.brand p{margin:6px 0 0;font-size:15px;opacity:.88}
+.stats{display:grid;grid-template-columns:repeat(4,auto);gap:2px 34px;margin:0}
+.stats div{display:flex;flex-direction:column}
+.stats dt{order:2;font-size:13px;opacity:.88}
+.stats dd{margin:0;font-size:30px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.main{padding-top:20px;padding-bottom:calc(56px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.app{display:grid;gap:28px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;min-height:44px}
+textarea{display:block;min-height:104px;line-height:1.5;field-sizing:content;resize:vertical}
+textarea.short{min-height:44px}
+.grow textarea{overflow:hidden;resize:none}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-offset:-1px;border-color:var(--green)}
+::placeholder{color:var(--mute);opacity:.8}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap;text-decoration:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.btn:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.pri{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn.danger{color:var(--red)}
+.btn.armed,.btn.dangerfill{background:var(--red);border-color:var(--red);color:#fff}
+.mic.on{background:var(--red);border-color:var(--red);color:#fff}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--green);text-decoration:underline;cursor:pointer}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
+.tools{display:grid;gap:8px;margin-bottom:6px}
+.trow{display:flex;flex-wrap:wrap;gap:8px}
+.trow select{flex:1 1 130px;width:auto}
+.list{display:grid;gap:8px}
+.mon{margin:14px 2px 0;font-size:14px;font-weight:600;color:var(--mute)}
+.case{display:block;width:100%;text-align:start;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.case:hover{border-color:var(--green)}
+.case:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.case[aria-current=true]{background:var(--sel);border-color:var(--green)}
+.l1{display:flex;align-items:baseline;gap:10px}
+.nm{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.as{font-size:14px;color:var(--mute);white-space:nowrap}
+.dt{margin-inline-start:auto;font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.l2{margin-top:2px;font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.l2.none{color:var(--mute)}
+.l3{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px;font-size:13px;color:var(--mute)}
+.l3 b{font-weight:600;color:var(--ink)}
+.empty{display:grid;justify-items:center;text-align:center;gap:8px;padding:24px 8px 8px}
+.efig svg{width:min(210px,58vw);height:auto;display:block}
+.empty h2{margin:10px 0 0;font-size:22px;letter-spacing:-.01em}
+.empty p{margin:0 0 8px;color:var(--mute);max-width:36ch}
+.note{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.banner{border:1px solid var(--green);background:var(--tint);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.banner p{margin:0 0 10px}
+.banner.warn{border-color:var(--red);background:var(--warn)}
+.muted{color:var(--mute);font-size:15px;margin:6px 2px}
+.card{position:relative;margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.card h2{margin:0 0 4px;font-size:17px}
+.card p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.card .small{margin:10px 0 0;font-size:13px}
+.ph{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:36px;align-items:center;padding:28px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.phfig svg{width:100%;height:auto;display:block}
+.ph h2{margin:0 0 12px;font-size:clamp(26px,2.6vw,34px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.ph p{margin:0 0 12px;max-width:52ch}
+.ph .btn{margin-top:8px}
+.sheet{max-width:920px}
+.ebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.ttl{flex:1 1 140px;font-size:19px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{border:0;background:none;padding:4px 0;font:inherit;font-size:13px;color:var(--mute);white-space:nowrap}
+.status.err{color:var(--red);text-decoration:underline;cursor:pointer;white-space:normal}
+.listen{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--red)}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none;animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.seg{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:40px;padding:0 12px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:disabled{opacity:.5;cursor:not-allowed}
+.hint{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.sec{border-top:2px solid var(--ink);margin-top:26px;padding-top:12px}
+.sheet>.sec:first-of-type{margin-top:18px}
+.th{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:10px}
+.th h2{margin:0;font-size:20px;line-height:1.2;letter-spacing:-.01em}
+.th.sub{margin:16px 0 6px}
+.th.sub label{font-size:15px;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 14px}
+.s1{grid-column:span 1}
+.s2{grid-column:span 2}
+.s3{grid-column:span 3}
+.s4{grid-column:span 4}
+.s6{grid-column:1/-1}
+.fld{display:grid;gap:4px;align-content:start}
+.fld>span{font-size:14px;font-weight:500;color:var(--mute)}
+.fld .th.sub{margin:0;min-height:40px}
+.fld .th.sub label{font-size:14px;font-weight:500;color:var(--mute)}
+.fld>span.lh{min-height:40px;display:flex;align-items:center}
+.partial{margin:6px 2px 0;font-size:15px;font-style:italic;color:var(--mute)}
+.films{background:var(--film);color:var(--film-ink);border-radius:12px;padding:12px}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.ft{font-weight:600;font-size:15px}
+.fadd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.films .seg{border-color:var(--film-line)}
+.films .seg button+button{border-color:var(--film-line)}
+.films .seg button[aria-pressed=true]{background:var(--film-ink);color:var(--film)}
+.films .btn{background:transparent;color:var(--film-ink);border-color:#3b4448}
+.films .btn:hover{border-color:var(--film-ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(96px,12vw,150px),1fr));gap:8px;margin-top:12px}
+.tiles:empty{display:none}
+.tile{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--film-line);border-radius:6px;background:#000;color:var(--film-ink);overflow:hidden;cursor:zoom-in;font:inherit;-webkit-tap-highlight-color:transparent}
+.tile img{width:100%;height:100%;object-fit:contain;display:block}
+.tile:focus-visible{outline:2px solid var(--film-ink);outline-offset:2px}
+.tile .k{position:absolute;left:6px;top:6px;font-size:13px;font-weight:600;line-height:1.3;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.72)}
+.tile .n{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;font-size:13px;line-height:1.3;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(transparent,rgba(0,0,0,.88))}
+.tile.up{display:grid;place-items:center;font-size:13px;color:var(--film-mute);cursor:progress;border-style:dashed}
+.tile.doc{display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--film-mute);cursor:pointer}
+.tile.broken img{visibility:hidden}
+.tile.broken::after{content:"Not on this device";position:absolute;inset:0;display:grid;place-items:center;padding:6px;text-align:center;font-size:13px;color:var(--film-mute)}
+.fnote{margin:10px 2px 2px;font-size:14px;color:var(--film-mute)}
+.fus{display:grid;gap:14px}
+.fu{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.fuh{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px}
+.fuh .fld{flex:0 1 170px}
+.pod{padding-bottom:10px;font-weight:600;color:var(--green);white-space:nowrap}
+.fuh .del{margin-inline-start:auto}
+.fu .films{margin-top:12px}
+.sfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:30px;padding-top:14px;border-top:2px solid var(--ink)}
+.viewer{position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#050607;color:#e8eef0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.vbar{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 16px}
+.vs{font-weight:600}
+.vc{margin-inline-end:auto;font-size:14px;color:#9aa7ac;font-variant-numeric:tabular-nums}
+.vbtn{width:44px;height:44px;display:grid;place-items:center;border:1px solid #3b4448;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.vbtn svg,.vnav svg{width:22px;height:22px}
+.vstage{position:relative;overflow:auto;background:#000;-webkit-overflow-scrolling:touch}
+.vstage img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}
+.vstage.z img{position:static;max-width:none;max-height:none;width:200%;cursor:zoom-out}
+.vmsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;margin:0;color:#9aa7ac;text-align:center;padding:16px}
+.vmsg p{margin:0}
+.vmsg .btn{background:transparent;color:#e8eef0;border-color:#3b4448}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;display:grid;place-items:center;border:0;border-radius:10px;background:rgba(20,24,26,.72);color:#fff;cursor:pointer}
+.vnav.prev{left:calc(8px + env(safe-area-inset-left,0px))}
+.vnav.next{right:calc(8px + env(safe-area-inset-right,0px))}
+.vfoot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px}
+.vfoot select{width:auto;flex:0 0 auto}
+.vfoot input{flex:1 1 220px}
+.viewer select,.viewer input{background:#111518;color:#e8eef0;border-color:#3b4448}
+.dlg{position:fixed;inset:0;z-index:45;display:grid;align-items:end;justify-items:center;background:rgba(0,0,0,.4);padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.dlgc{width:min(520px,100%);background:var(--bg);color:var(--ink);border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.dlgc h2{margin:0 0 8px;font-size:20px}
+.dlgc p{margin:0 0 16px;color:var(--mute)}
+.dlgb{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.small{font-size:13px}
+.err{color:var(--red);font-size:14px;margin:10px 0 0}
+.errtxt{color:var(--red)!important}
+.steps{margin:0 0 14px;padding-left:22px}
+.steps li{margin:0 0 10px}
+.steps .btn{margin-top:8px}
+.fld2{display:grid;gap:4px;margin:0 0 12px}
+.fld2 span{font-size:14px;font-weight:500;color:var(--mute)}
+.qrbox{display:grid;justify-items:center;gap:8px;margin:0 0 14px;text-align:center}
+.qrbox svg{display:block;width:min(300px,76vw);height:auto;border-radius:10px;border:1px solid var(--line)}
+.qrbox .ok{color:var(--green);font-weight:600}
+.scan{display:block;width:100%;aspect-ratio:3/4;max-height:56vh;object-fit:cover;background:#000;border-radius:12px;margin:0 0 10px}
+.dlgc.wide{width:min(560px,100%)}
+.dlgc{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto}
+.dlgc textarea{min-height:110px;font-size:14px}
+@media(min-width:700px){.dlg{align-items:center}}
+@media(min-width:1000px){.app{grid-template-columns:minmax(300px,370px) minmax(0,1fr);align-items:start}#listPane{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:2px 6px 2px 2px}.back{display:none!important}.efig{display:none}}
+@media(max-width:1180px){.ph{grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:24px}}
+@media(max-width:999px){body.editing .top,body.editing #listPane{display:none}body:not(.editing) #editPane{display:none}body.editing .main{padding-top:0}}
+@media(max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.s1,.s2,.s3,.s4{grid-column:span 1}.grid .w{grid-column:1/-1}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:2px 10px}.stats dd{font-size:24px}.brand svg{width:38px;height:38px}.fuh .fld{flex:1 1 140px}}
+@media(hover:hover) and (pointer:fine){.cam{display:none}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="top">
+<div class="wrap">
+<div class="brand">
+<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="15" ry="19" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 8v32" stroke="currentColor" stroke-width="1.4" opacity=".55"/><path d="M21.5 16.5c-4 2.2-4.8 8.6-1.8 12.5.6-4.4 1.6-8.4 3.6-10.6zM26.5 16.5c4 2.2 4.8 8.6 1.8 12.5-.6-4.4-1.6-8.4-3.6-10.6z" fill="currentColor"/></svg>
+<div><h1>Neurosurgery Case Log</h1><p>Patients, imaging and post-op follow-up</p></div>
+</div>
+<dl class="stats">
+<div><dt>Cases</dt><dd id="sCases">0</dd></div>
+<div><dt>This month</dt><dd id="sMonth">0</dd></div>
+<div><dt>Follow-ups</dt><dd id="sFU">0</dd></div>
+<div><dt>Images</dt><dd id="sImg">0</dd></div>
+</dl>
+</div>
+</header>
+
+<main class="main"><div class="wrap app">
+<section id="listPane" aria-label="Cases">
+<div id="note" class="note" hidden></div>
+<div id="installBanner" class="banner" hidden>
+<p><b>Add Case Log to your Home Screen first.</b> <span id="installText"></span></p>
+<div class="trow"><button type="button" class="btn sm pri" id="installBtn" hidden>Install app</button><button type="button" class="btn sm" id="installLater">Not now</button></div>
+</div>
+<div id="backupBanner" class="banner warn" hidden>
+<p id="backupText"></p>
+<div class="trow"><button type="button" class="btn sm pri" data-backup>Back up now</button></div>
+</div>
+<div class="tools">
+<input id="q" type="search" placeholder="Search name, file no., diagnosis or senior" aria-label="Search cases" autocomplete="off" hidden>
+<div class="trow">
+<button type="button" class="btn pri" data-new><svg><use href="#i-plus"/></svg>New case</button>
+<select id="fSenior" aria-label="Filter by senior surgeon" hidden><option value="">All seniors</option></select>
+</div>
+</div>
+<div id="list" class="list"></div>
+<div id="empty" class="empty" hidden>
+<div class="efig" data-film></div>
+<h2>No cases yet</h2>
+<p>Start a case sheet for your next patient. Everything is saved on this device as you type.</p>
+<button type="button" class="btn pri" data-new><svg><use href="#i-plus"/></svg>New case</button>
+<p>Moving from the Claude version? <label class="linkbtn" for="restoreIn">Restore a backup</label></p>
+</div>
+<section class="card" id="syncCard" aria-labelledby="syncH">
+<h2 id="syncH">Sync</h2>
+<p id="syncInfo">Keep your iPhone and computer up to date through your own Supabase project.</p>
+<div class="trow">
+<button type="button" class="btn sm pri" id="syncSetup">Set up sync</button>
+<button type="button" class="btn sm" id="syncJoin">Pair by scanning</button>
+<button type="button" class="btn sm pri" id="syncNowBtn" hidden>Sync now</button>
+<button type="button" class="btn sm" id="syncShowQR" hidden>Show pairing code</button>
+<button type="button" class="btn sm danger" id="syncOff" hidden>Turn off sync</button>
+</div>
+</section>
+<section class="card" aria-labelledby="dataH">
+<h2 id="dataH">Your data</h2>
+<p id="dataInfo">Cases are stored only on this device.</p>
+<div class="trow">
+<button type="button" class="btn sm" data-backup><svg><use href="#i-dl"/></svg>Back up</button>
+<label class="btn sm" for="restoreIn">Restore</label>
+<button type="button" class="btn sm" id="exportCSV">Export CSV</button>
+</div>
+<p class="small">Deleting the app from your Home Screen also deletes its cases. Keep a recent backup in iCloud Drive or another safe place.</p>
+<input type="file" id="restoreIn" class="vh" accept=".zip,application/zip,application/x-zip-compressed">
+</section>
+</section>
+
+<section id="editPane" aria-label="Case sheet">
+<div id="ph" class="ph">
+<div class="phfig" data-film></div>
+<div>
+<h2>One sheet for each patient</h2>
+<p>Name, date and senior surgeon; history and examination; MRI, CT and X-ray images; the operation; then every post-op follow-up visit with its own notes and scans.</p>
+<p>Everything stays on this device. Nothing is sent anywhere.</p>
+<button type="button" class="btn pri" data-new><svg><use href="#i-plus"/></svg>New case</button>
+</div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+<div class="ebar">
+<button type="button" class="btn sm back" id="back"><svg><use href="#i-back"/></svg>Cases</button>
+<div class="ttl" id="ttl" dir="auto">New case</div>
+<span id="listening" class="listen" hidden><span class="dot"></span><span>Listening: <b id="lisWhat"></b></span></span>
+<div class="seg" id="langSeg" role="group" aria-label="Dictation language" hidden><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="ar" aria-pressed="false" lang="ar">عربي</button></div>
+<button type="button" class="status" id="status" aria-live="polite"></button>
+</div>
+<p id="voiceHint" class="hint" hidden><span id="voiceText"></span> <button type="button" class="linkbtn" id="voiceRetry" hidden>Show Dictate buttons</button></p>
+
+<section class="sec">
+<div class="th"><h2>Patient</h2></div>
+<div class="grid">
+<label class="fld s3 w"><span>Patient name</span><input id="f-name" data-k="name" dir="auto" autocomplete="off"></label>
+<label class="fld s1"><span>Age</span><input id="f-age" data-k="age" inputmode="numeric" autocomplete="off" placeholder="Years"></label>
+<label class="fld s1"><span>Sex</span><select id="f-sex" data-k="sex"><option value="">Not set</option><option>Male</option><option>Female</option></select></label>
+<label class="fld s1"><span>File no.</span><input id="f-mrn" data-k="mrn" autocomplete="off"></label>
+<label class="fld s2"><span>Date</span><input id="f-date" data-k="date" type="date"></label>
+<label class="fld s4 w"><span>Senior surgeon</span><input id="f-senior" data-k="senior" list="seniorList" dir="auto" autocomplete="off" placeholder="Name of the senior you worked with"></label>
+</div>
+<datalist id="seniorList"></datalist>
+</section>
+
+<section class="sec">
+<div class="th"><h2><label for="f-history">History</label></h2><span class="acts"><button type="button" class="btn sm mic" data-mic="f-history" hidden><svg><use href="#i-mic"/></svg><span class="lbl">Dictate</span></button></span></div>
+<textarea id="f-history" data-k="history" dir="auto" rows="4" placeholder="Presenting complaint and duration, onset and progression, headache, vomiting, seizures, weakness; past medical and surgical history, drugs, allergies"></textarea>
+<div class="partial" data-for="f-history" hidden></div>
+</section>
+
+<section class="sec">
+<div class="th"><h2><label for="f-findings">Examination findings</label></h2><span class="acts"><button type="button" class="btn sm mic" data-mic="f-findings" hidden><svg><use href="#i-mic"/></svg><span class="lbl">Dictate</span></button></span></div>
+<textarea id="f-findings" data-k="findings" dir="auto" rows="4" placeholder="GCS, pupils, cranial nerves, motor power (MRC grade), tone, sensation, reflexes, plantar response, gait; spine and wound if relevant"></textarea>
+<div class="partial" data-for="f-findings" hidden></div>
+</section>
+
+<section class="sec">
+<div class="th"><h2>Imaging</h2></div>
+<div id="filmsMain"></div>
+<div class="th sub"><label for="f-imaging">Imaging findings</label><span class="acts"><button type="button" class="btn sm mic" data-mic="f-imaging" hidden><svg><use href="#i-mic"/></svg><span class="lbl">Dictate</span></button></span></div>
+<textarea id="f-imaging" data-k="imaging" dir="auto" rows="3" placeholder="Site, size and signal of the lesion, enhancement, oedema, midline shift, hydrocephalus, fracture or listhesis"></textarea>
+<div class="partial" data-for="f-imaging" hidden></div>
+</section>
+
+<section class="sec">
+<div class="th"><h2>Diagnosis and operation</h2></div>
+<div class="grid">
+<div class="fld s6"><div class="th sub"><label for="f-dx">Diagnosis</label><span class="acts"><button type="button" class="btn sm mic" data-mic="f-dx" hidden><svg><use href="#i-mic"/></svg><span class="lbl">Dictate</span></button></span></div><textarea id="f-dx" class="short" data-k="diagnosis" dir="auto" rows="1" placeholder="e.g. Right frontal convexity meningioma"></textarea><div class="partial" data-for="f-dx" hidden></div></div>
+<div class="fld s4 w"><div class="th sub"><label for="f-op">Operation performed</label><span class="acts"><button type="button" class="btn sm mic" data-mic="f-op" hidden><svg><use href="#i-mic"/></svg><span class="lbl">Dictate</span></button></span></div><textarea id="f-op" class="short" data-k="operation" dir="auto" rows="1" placeholder="e.g. Right frontal craniotomy and excision"></textarea><div class="partial" data-for="f-op" hidden></div></div>
+<label class="fld s2"><span class="lh">Operation date</span><input id="f-opdate" data-k="opDate" type="date"></label>
+</div>
+</section>
+
+<section class="sec">
+<div class="th"><h2>Post-op follow-up</h2><button type="button" class="btn sm pri" id="addFU"><svg><use href="#i-plus"/></svg>Add visit</button></div>
+<div id="fus" class="fus"></div>
+</section>
+
+<div class="sfoot">
+<button type="button" class="btn" id="report"><svg><use href="#i-dl"/></svg>Case report</button>
+<button type="button" class="btn danger" id="delCase">Delete case</button>
+</div>
+</div>
+</section>
+</div></main>
+
+<div id="viewer" class="viewer" role="dialog" aria-modal="true" aria-label="Image viewer" hidden>
+<div class="vbar"><span id="vScope" class="vs"></span><span id="vCount" class="vc"></span><button type="button" class="vbtn" id="vClose" aria-label="Close viewer"><svg><use href="#i-x"/></svg></button></div>
+<div class="vstage" id="vStage"></div>
+<button type="button" class="vnav prev" id="vPrev" aria-label="Previous image"><svg><use href="#i-back"/></svg></button>
+<button type="button" class="vnav next" id="vNext" aria-label="Next image"><svg><use href="#i-next"/></svg></button>
+<div class="vfoot">
+<select id="vKind" aria-label="Image type"><option>MRI</option><option>CT</option><option>X-ray</option><option>Other</option></select>
+<input id="vNote" dir="auto" placeholder="Caption, e.g. T1 with contrast, axial" aria-label="Caption" autocomplete="off">
+<button type="button" class="btn sm danger" id="vDel">Remove image</button>
+</div>
+</div>
+
+<div id="dlg" class="dlg" hidden>
+<div class="dlgc" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+<h2 id="dlgT"></h2>
+<p id="dlgP"></p>
+<div class="dlgb"><button type="button" class="btn" id="dlgNo">Cancel</button><button type="button" class="btn pri" id="dlgOk">Save</button></div>
+</div>
+</div>
+<div id="sp" class="dlg" hidden>
+<div class="dlgc wide" role="dialog" aria-modal="true" aria-labelledby="spT">
+<h2 id="spT"></h2>
+<div id="spBody"></div>
+<p id="spErr" class="err" role="alert" hidden></p>
+<div class="dlgb" id="spBtns"></div>
+</div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="text/plain" id="setupSql">
+-- Case Log: sync relay between your two devices.
+-- Supabase only holds encrypted packages on their way from one device to the other.
+-- Each package is deleted as soon as the other device collects it, and anything
+-- left uncollected for 30 days is removed. Safe to run more than once.
+
+create table if not exists public.case_log_relay (
+  id bigint generated always as identity primary key,
+  box text not null,
+  sender text not null,
+  packet text not null,
+  part integer not null,
+  parts integer not null,
+  size integer not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists case_log_relay_box_id_idx on public.case_log_relay (box, id);
+create index if not exists case_log_relay_box_packet_idx on public.case_log_relay (box, packet);
+
+-- The app's key cannot read or change the table directly. It can only use the
+-- functions below, and each one needs the private box id that only your paired
+-- devices know.
+alter table public.case_log_relay enable row level security;
+revoke all on table public.case_log_relay from anon, authenticated;
+
+create or replace function public.case_log_put(p_box text, p_sender text, p_packet text, p_part integer, p_parts integer, p_body text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if length(p_box) < 20 or length(p_sender) < 8 or length(p_packet) < 8 or p_part < 0 or p_parts < 1 or p_part >= p_parts then
+    raise exception 'invalid package';
+  end if;
+  if length(p_body) > 1000000 then
+    raise exception 'package part too large';
+  end if;
+  if (select coalesce(sum(size), 0) from public.case_log_relay where box = p_box) > 300000000 then
+    raise exception 'relay full';
+  end if;
+  insert into public.case_log_relay (box, sender, packet, part, parts, size, body)
+  values (p_box, p_sender, p_packet, p_part, p_parts, length(p_body), p_body);
+end $$;
+
+create or replace function public.case_log_list(p_box text, p_me text, p_after bigint default 0, p_limit integer default 500)
+returns table (id bigint, sender text, packet text, part integer, parts integer, size integer)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.sender, r.packet, r.part, r.parts, r.size
+  from public.case_log_relay r
+  where r.box = p_box and r.sender <> p_me and r.id > p_after
+  order by r.id
+  limit least(greatest(p_limit, 1), 1000);
+$$;
+
+create or replace function public.case_log_get(p_box text, p_ids bigint[])
+returns table (id bigint, body text)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.body from public.case_log_relay r
+  where r.box = p_box and r.id = any(p_ids);
+$$;
+
+create or replace function public.case_log_delete(p_box text, p_packets text[])
+returns void language sql security definer set search_path = public as $$
+  delete from public.case_log_relay where box = p_box and packet = any(p_packets);
+$$;
+
+create or replace function public.case_log_pending(p_box text, p_me text)
+returns bigint language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.case_log_relay where created_at < now() - interval '30 days';
+  return (select coalesce(sum(size), 0) from public.case_log_relay where box = p_box and sender = p_me);
+end $$;
+
+revoke all on function public.case_log_put(text, text, text, integer, integer, text) from public;
+revoke all on function public.case_log_list(text, text, bigint, integer) from public;
+revoke all on function public.case_log_get(text, bigint[]) from public;
+revoke all on function public.case_log_delete(text, text[]) from public;
+revoke all on function public.case_log_pending(text, text) from public;
+grant execute on function public.case_log_put(text, text, text, integer, integer, text) to anon, authenticated;
+grant execute on function public.case_log_list(text, text, bigint, integer) to anon, authenticated;
+grant execute on function public.case_log_get(text, bigint[]) to anon, authenticated;
+grant execute on function public.case_log_delete(text, text[]) to anon, authenticated;
+grant execute on function public.case_log_pending(text, text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+</script>
+
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KINDS=['MRI','CT','X-ray','Other'];
+const COURSES=[['','Not set'],['Improved','Improved'],['Stable','Stable'],['Worse','Worse']];
+const KEYS=['name','age','sex','mrn','senior','history','findings','imaging','diagnosis','operation','opDate'];
+const autoGrow=!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));
+document.documentElement.classList.toggle('grow',autoGrow);
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const coarse=matchMedia('(pointer:coarse)').matches;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+let idb=null,cur=null,q='',seniorF='',viewer=null,toastT=0,loaded=false,installEvt=null,installHidden=false,persistAsked=false,saveT=0,flushing=null,dlgFn=null;
+let dict=null,dictTarget=null,dictState='idle',dictOff=LS.get('ncl.dictOff')==='1',sawStart=false,lang=LS.get('ncl.lang')==='ar'?'ar':'en';
+const cases=new Map(),dirty=new Set(),urls=new Map(),meta=new WeakMap(),kindPick={main:'MRI'};
+const M=c=>{let m=meta.get(c);if(!m){m={pending:{},trash:[],err:''};meta.set(c,m)}return m};
+
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parseD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''};
+const monthOf=s=>{const d=parseD(s);return d?d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'No date'};
+const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999');
+const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','application/pdf':'pdf'};
+const extOf=t=>EXT[t]||'bin';
+const typeOfExt=e=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',pdf:'application/pdf'})[String(e).toLowerCase()]||'application/octet-stream';
+const fileSafe=s=>String(s).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'-').slice(0,60);
+
+function podLabel(op,d){
+  const a=parseD(op),b=parseD(d);if(!a||!b)return'';
+  const n=Math.round((b-a)/864e5);
+  if(n<0)return'Before surgery';
+  if(n===0)return'Day of surgery';
+  if(n<=28)return'Day '+n+' post-op';
+  if(n<=120)return Math.round(n/7)+' weeks post-op';
+  const m=Math.round(n/30.44);if(m<24)return m+' months post-op';
+  return Math.round(n/36.525)/10+' years post-op';
+}
+function blank(){return{v:1,name:'',age:'',sex:'',mrn:'',date:today(),senior:'',history:'',findings:'',imaging:'',diagnosis:'',operation:'',opDate:'',images:[],followups:[],createdAt:Date.now(),updatedAt:0}}
+function cleanImgs(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x.id)).map(x=>({id:x.id,kind:KINDS.includes(x.kind)?x.kind:'Other',note:String(x.note||''),type:String(x.type||''),at:+x.at||0})):[]}
+function norm(o){
+  const d=Object.assign(blank(),o);
+  for(const k of KEYS)d[k]=typeof d[k]==='string'?d[k]:String(d[k]??'');
+  d.id=String(o.id);d.date=String(d.date||'');d.createdAt=+d.createdAt||Date.now();d.updatedAt=+d.updatedAt||0;
+  d.images=cleanImgs(o.images);
+  d.followups=Array.isArray(o.followups)?o.followups.filter(f=>f&&f.fid).map(f=>({fid:String(f.fid),date:String(f.date||''),course:String(f.course||''),notes:String(f.notes||''),images:cleanImgs(f.images)})):[];
+  return d;
+}
+const isBlank=d=>!KEYS.some(k=>String(d[k]||'').trim())&&!d.images.length&&!d.followups.length;
+const allIds=d=>[...d.images.map(x=>x.id),...d.followups.flatMap(f=>f.images.map(x=>x.id))];
+const nImgs=d=>d.images.length+d.followups.reduce((a,f)=>a+f.images.length,0);
+const sorted=()=>[...cases.values()].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.createdAt||0)-(x.createdAt||0));
+const listShown=()=>!document.body.classList.contains('editing')||matchMedia('(min-width:1000px)').matches;
+
+/* storage: IndexedDB on this device */
+function openDB(){
+  return new Promise((res,rej)=>{
+    let r;try{r=indexedDB.open('neuro-case-log',2)}catch(e){rej(e);return}
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('cases'))d.createObjectStore('cases',{keyPath:'id'});if(!d.objectStoreNames.contains('images'))d.createObjectStore('images',{keyPath:'id'});if(!d.objectStoreNames.contains('sync'))d.createObjectStore('sync',{keyPath:'k'})};
+    r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>d.close();res(d)};
+    r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('Close other Case Log windows and try again.'));
+  });
+}
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const getAll=n=>rq(idb.transaction(n,'readonly').objectStore(n).getAll());
+const getOne=(n,k)=>rq(idb.transaction(n,'readonly').objectStore(n).get(k));
+const hasOne=(n,k)=>rq(idb.transaction(n,'readonly').objectStore(n).count(k)).then(x=>x>0);
+function write(n,fn){return new Promise((res,rej)=>{const t=idb.transaction(n,'readwrite');fn(t.objectStore(n));t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Storage write was cancelled'))})}
+const putOne=(n,v)=>write(n,s=>s.put(v));
+const delMany=(n,ks)=>ks.length?write(n,s=>ks.forEach(k=>s.delete(k))):Promise.resolve();
+
+function markDirty(c){c.updatedAt=Date.now();dirty.add(c);M(c).err='';clearTimeout(saveT);saveT=setTimeout(flushAll,350);if(c===cur)paintStatus()}
+async function flushAll(){
+  clearTimeout(saveT);
+  if(flushing){await flushing;if(dirty.size)return flushAll();return}
+  if(!dirty.size||!idb)return;
+  const list=[...dirty];dirty.clear();
+  flushing=(async()=>{
+    for(const c of list){
+      const m=M(c);if(m.deleted)continue;
+      if(!cases.has(c.id)&&isBlank(c)){if(m.trash.length){delMany('images',m.trash).catch(()=>{});m.trash=[]}continue}
+      try{
+        await putOne('cases',JSON.parse(JSON.stringify(c)));
+        cases.set(c.id,c);m.err='';LS.set('ncl.changed',String(Date.now()));
+        if(m.trash.length){const keep=new Set(allIds(c)),gone=m.trash.filter(x=>!keep.has(x));m.trash=m.trash.filter(x=>keep.has(x));if(gone.length){delMany('images',gone).catch(()=>{});gone.forEach(dropURL)}}
+      }catch(e){m.err=e&&e.name==='QuotaExceededError'?'Not saved: this device is out of storage':'Not saved: storage error';dirty.add(c)}
+    }
+  })();
+  try{await flushing}finally{flushing=null}
+  if(cur)paintStatus();
+  if(listShown())renderList();
+  renderStats();paintBanners();paintData();scheduleSync(2500);
+  if(!persistAsked&&cases.size&&navigator.storage&&navigator.storage.persist){persistAsked=true;navigator.storage.persist().catch(()=>{})}
+}
+function paintStatus(){
+  const el=$('#status');if(!cur){el.textContent='';return}
+  const m=M(cur),pend=Object.values(m.pending).reduce((a,b)=>a+b,0),bad=!!m.err&&dirty.has(cur),del=$('#delCase');
+  el.classList.toggle('err',bad);
+  el.textContent=bad?m.err+'. Tap to retry':pend?'Adding images…':dirty.has(cur)?'Editing…':cases.has(cur.id)?'Saved on this device':'Not saved yet';
+  if(!del.dataset.armed)del.textContent=cases.has(cur.id)?'Delete case':'Discard draft';
+}
+
+/* images */
+function dropURL(id){for(const k of ['t'+id,'f'+id]){const u=urls.get(k);if(u){URL.revokeObjectURL(u);urls.delete(k)}}}
+function dropURLs(){for(const u of urls.values())URL.revokeObjectURL(u);urls.clear()}
+const toJpeg=(cv,qy)=>new Promise(r=>cv.toBlob(r,'image/jpeg',qy));
+async function makeThumb(blob){
+  const bmp=await createImageBitmap(blob),k=Math.min(1,360/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(bmp.width*k));cv.height=Math.max(1,Math.round(bmp.height*k));
+  const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);g.drawImage(bmp,0,0,cv.width,cv.height);if(bmp.close)bmp.close();
+  const b=await toJpeg(cv,.8);return b?b.arrayBuffer():null;
+}
+async function thumbURL(id){
+  if(urls.has('t'+id))return urls.get('t'+id);
+  const rec=await getOne('images',id);if(!rec)return null;
+  let buf=rec.thumb,type='image/jpeg';
+  if(!buf){
+    try{const t=await makeThumb(new Blob([rec.data],{type:rec.type}));if(t){buf=t;rec.thumb=t;putOne('images',rec).catch(()=>{})}}catch(e){}
+    if(!buf){buf=rec.data;type=rec.type}
+  }
+  const u=URL.createObjectURL(new Blob([buf],{type}));urls.set('t'+id,u);return u;
+}
+async function fullURL(id){
+  if(urls.has('f'+id))return urls.get('f'+id);
+  const rec=await getOne('images',id);if(!rec)return null;
+  const u=URL.createObjectURL(new Blob([rec.data],{type:rec.type}));urls.set('f'+id,u);return u;
+}
+function hydrate(root){
+  for(const img of $$('img[data-img]',root)){
+    const tile=img.closest('.tile');
+    thumbURL(img.dataset.img).then(u=>{if(u)img.src=u;else if(tile)tile.classList.add('broken')}).catch(()=>{if(tile)tile.classList.add('broken')});
+  }
+}
+async function prep(f){
+  const t=(f.type||'').toLowerCase();
+  if(t==='application/pdf'||/\.pdf$/i.test(f.name||'')){if(f.size>40*1048576)throw{code:'too_large'};return{buf:await f.arrayBuffer(),type:'application/pdf',thumb:null}}
+  if(t&&!t.startsWith('image/'))throw{code:'unsupported_type'};
+  let bmp;try{bmp=await createImageBitmap(f)}catch(e){throw{code:'decode'}}
+  const w=bmp.width,h=bmp.height,m=Math.max(w,h);
+  const keep=m<=2000&&f.size<=1.5*1048576&&['image/jpeg','image/png','image/webp'].includes(t);
+  const k=Math.min(1,2000/m),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
+  const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);g.drawImage(bmp,0,0,cv.width,cv.height);if(bmp.close)bmp.close();
+  const k2=Math.min(1,360/Math.max(cv.width,cv.height)),tc=document.createElement('canvas');
+  tc.width=Math.max(1,Math.round(cv.width*k2));tc.height=Math.max(1,Math.round(cv.height*k2));tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);
+  const th=await toJpeg(tc,.8);
+  if(keep)return{buf:await f.arrayBuffer(),type:t,thumb:th?await th.arrayBuffer():null};
+  const main=await toJpeg(cv,.86);if(!main)throw{code:'decode'};
+  return{buf:await main.arrayBuffer(),type:'image/jpeg',thumb:th?await th.arrayBuffer():null};
+}
+const UPMSG={too_large:'That file is too large.',unsupported_type:'That file type isn’t supported. Use a photo, JPG, PNG or PDF.',decode:'Couldn’t read that image. Save it as JPG or PNG and try again.',QuotaExceededError:'This device is out of storage. Free some space and try again.'};
+async function addFiles(c,scope,files,kind){
+  if(!idb){toast('Storage isn’t available.');return}
+  const m=M(c);m.pending[scope]=(m.pending[scope]||0)+files.length;
+  if(c===cur){renderFilms(scope);paintStatus()}
+  for(const f of files){
+    try{
+      const p=await prep(f),id=rid('i');
+      await putOne('images',{id,type:p.type,data:p.buf,thumb:p.thumb,size:p.buf.byteLength,at:Date.now()});
+      const list=imgList(c,scope);
+      if(list&&!m.deleted){list.push({id,kind,note:'',type:p.type,at:Date.now()});markDirty(c)}else delMany('images',[id]).catch(()=>{});
+    }catch(e){toast(UPMSG[e&&(e.code||e.name)]||'Couldn’t add that file. Try again.')}
+    finally{m.pending[scope]--;if(c===cur){renderFilms(scope);paintStatus()}}
+  }
+}
+function imgList(c,scope){if(scope==='main')return c.images;const f=c.followups.find(x=>x.fid===scope);return f?f.images:null}
+function filmsHTML(scope,title){
+  const pick=kindPick[scope]||(scope==='main'?'MRI':'CT');
+  return`<div class="films" data-films="${esc(scope)}"><div class="fbar"><span class="ft">${esc(title)}</span><div class="fadd"><div class="seg" role="group" aria-label="Type of image to add">${KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="${k===pick}">${k}</button>`).join('')}</div><label class="btn sm cam"><input class="vh" type="file" accept="image/*" capture="environment" data-add="${esc(scope)}"><svg><use href="#i-cam"/></svg>Photo</label><label class="btn sm"><input class="vh" type="file" accept="image/*,application/pdf" multiple data-add="${esc(scope)}"><svg><use href="#i-plus"/></svg>Add files</label></div></div><div class="tiles"></div><p class="fnote" hidden></p></div>`;
+}
+function renderFilms(scope){
+  if(!cur)return;
+  const box=document.querySelector(`[data-films="${CSS.escape(scope)}"]`);if(!box)return;
+  const list=imgList(cur,scope)||[],pend=M(cur).pending[scope]||0,tiles=box.querySelector('.tiles');
+  tiles.innerHTML=list.map((im,i)=>im.type==='application/pdf'
+    ?`<button type="button" class="tile doc" data-view="${esc(scope)}" data-i="${i}" aria-label="Open PDF ${i+1}"><span class="k">${esc(im.kind)}</span>PDF${im.note?`<span class="n" dir="auto">${esc(im.note)}</span>`:''}</button>`
+    :`<button type="button" class="tile" data-view="${esc(scope)}" data-i="${i}" aria-label="Open ${esc(im.kind)} image ${i+1}"><img data-img="${esc(im.id)}" alt="" decoding="async"><span class="k">${esc(im.kind)}</span>${im.note?`<span class="n" dir="auto">${esc(im.note)}</span>`:''}</button>`).join('')+'<div class="tile up">Adding…</div>'.repeat(pend);
+  hydrate(tiles);
+  const n=box.querySelector('.fnote');
+  n.textContent=(list.length||pend)?'':scope==='main'?'No images yet. Photograph the films or the PACS screen, or add files from your gallery.':'No images for this visit yet.';
+  n.hidden=!n.textContent;
+}
+
+/* list and counts */
+function renderList(){
+  const all=sorted(),ql=q.trim().toLowerCase();
+  const seniors=[...new Set(all.map(d=>d.senior.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  $('#seniorList').innerHTML=seniors.map(s=>`<option value="${esc(s)}"></option>`).join('');
+  if(seniorF&&!seniors.includes(seniorF))seniorF='';
+  const sel=$('#fSenior');
+  if(document.activeElement!==sel)sel.innerHTML='<option value="">All seniors</option>'+seniors.map(s=>`<option value="${esc(s)}"${s===seniorF?' selected':''}>${esc(s)}</option>`).join('');
+  sel.hidden=!seniors.length;$('#q').hidden=!all.length;
+  $('#empty').hidden=!(loaded&&!all.length);
+  const box=$('#list');
+  if(!loaded){box.innerHTML='<p class="muted">Loading your cases…</p>';return}
+  if(!all.length){box.innerHTML='';return}
+  const items=all.filter(d=>(!seniorF||d.senior.trim()===seniorF)&&(!ql||[d.name,d.mrn,d.diagnosis,d.operation,d.senior,d.history,d.findings,d.imaging].join(' ').toLowerCase().includes(ql)));
+  if(!items.length){box.innerHTML='<p class="muted">No cases match.</p>';return}
+  let h='',mo='';
+  for(const d of items){
+    const m=monthOf(d.date);if(m!==mo){h+=`<h3 class="mon">${esc(m)}</h3>`;mo=m}
+    const ag=d.age.trim(),as=[ag&&(/^\d+(\.\d+)?$/.test(ag)?ag+' y':ag),d.sex.toLowerCase()].filter(Boolean).join(', '),n=nImgs(d),on=cur&&cur.id===d.id,dx=d.diagnosis.trim();
+    h+=`<button type="button" class="case" data-open="${esc(d.id)}"${on?' aria-current="true"':''}><span class="l1"><span class="nm" dir="auto">${esc(d.name.trim()||'Unnamed patient')}</span>${as?`<span class="as">${esc(as)}</span>`:''}<span class="dt">${esc(fmtD(d.date))}</span></span><span class="l2${dx?'':' none'}" dir="auto">${esc(dx||'No diagnosis yet')}</span><span class="l3">${d.senior.trim()?`<span>Senior <b dir="auto">${esc(d.senior.trim())}</b></span>`:''}<span>${plural(n,'image')}</span><span>${plural(d.followups.length,'follow-up')}</span></span></button>`;
+  }
+  box.innerHTML=h;
+}
+function renderStats(){
+  const all=[...cases.values()],ym=today().slice(0,7);
+  $('#sCases').textContent=all.length;
+  $('#sMonth').textContent=all.filter(d=>(d.date||'').startsWith(ym)).length;
+  $('#sFU').textContent=all.reduce((a,d)=>a+d.followups.length,0);
+  $('#sImg').textContent=all.reduce((a,d)=>a+nImgs(d),0);
+}
+function paintBanners(){
+  const sa=standalone();let t='';
+  if(!sa&&!installHidden){
+    if(isIOS)t='In Safari, tap Share (inside ••• on newer iPhones), then Add to Home Screen, and open Case Log from the new icon. Cases saved here in Safari are kept apart from the installed app.';
+    else if(installEvt)t='It then opens like an app and works offline.';
+  }
+  $('#installBanner').hidden=!t;$('#installText').textContent=t;$('#installBtn').hidden=!installEvt;
+  const last=+LS.get('ncl.backup')||0,changed=+LS.get('ncl.changed')||0,oldest=Math.min(Date.now(),...[...cases.values()].map(c=>c.createdAt||Date.now()));
+  let b='';
+  if(cases.size&&changed>last){
+    if(!last&&(cases.size>=3||Date.now()-oldest>2*864e5))b='No backup yet. Your cases are stored only on this device. Save a backup to iCloud Drive or another safe place.';
+    else if(last&&Date.now()-last>7*864e5)b='Last backup '+ago(last)+'. Back up to keep your recent cases safe.';
+  }
+  if(sync&&sync.peerSeen&&sync.lastOk&&Date.now()-sync.lastOk<7*864e5)b='';
+  $('#backupBanner').hidden=!b;$('#backupText').textContent=b;
+}
+async function paintData(){
+  const last=+LS.get('ncl.backup')||0;
+  let s=`${plural(cases.size,'case')} stored only on this device. `+(last?'Last backup '+ago(last)+'.':'Not backed up yet.');
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e&&e.usage)s+=` Using ${mb(e.usage)}.`}}catch(e){}
+  $('#dataInfo').textContent=s;
+}
+
+/* the case sheet */
+async function openCase(id){
+  if(cur&&id&&cur.id===id)return;
+  if(cur){await stopDictation();await flushAll()}
+  closeViewer();dropURLs();
+  if(id){const c=cases.get(id);if(!c)return;cur=c}else cur=Object.assign(blank(),{id:rid('c')});
+  renderSheet();renderList();window.scrollTo(0,0);
+  if(!id)setTimeout(()=>{try{$('#f-name').focus({preventScroll:true})}catch(e){}},60);
+}
+async function closeCase(){
+  if(cur){await stopDictation();await flushAll()}
+  cur=null;closeViewer();dropURLs();renderSheet();renderList();renderStats();paintData();window.scrollTo(0,0);
+}
+function renderSheet(){
+  const on=!!cur;$('#sheet').hidden=!on;$('#ph').hidden=on;document.body.classList.toggle('editing',on);
+  if(!on)return;
+  for(const el of $$('#sheet [data-k]:not([data-fu])'))el.value=cur[el.dataset.k]??'';
+  $('#ttl').textContent=cur.name.trim()||(cases.has(cur.id)?'Unnamed patient':'New case');
+  $('#filmsMain').innerHTML=filmsHTML('main','Scans and films');
+  renderFilms('main');renderFUs();
+  const del=$('#delCase');unarm(del);
+  paintStatus();paintMics();paintLang();fit();
+}
+function paintPods(){if(!cur)return;for(const el of $$('[data-pod]')){const f=cur.followups.find(x=>x.fid===el.dataset.pod);el.textContent=f?podLabel(cur.opDate,f.date):''}}
+function grow(el){if(!autoGrow)return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
+function fit(root){if(autoGrow)requestAnimationFrame(()=>$$('textarea',root||document).forEach(grow))}
+function txHTML(id,label,key,val,ph,fid){
+  return`<div class="th sub"><label for="${id}">${esc(label)}</label><span class="acts"><button type="button" class="btn sm mic" data-mic="${id}" hidden><svg><use href="#i-mic"/></svg><span class="lbl">Dictate</span></button></span></div><textarea id="${id}" data-k="${key}"${fid?` data-fu="${esc(fid)}"`:''} dir="auto" rows="3" placeholder="${esc(ph)}">${esc(val)}</textarea><div class="partial" data-for="${id}" hidden></div>`;
+}
+function fuHTML(f,op){
+  const id='fu-'+f.fid,fid=esc(f.fid);
+  return`<article class="fu" data-fid="${fid}"><div class="fuh"><label class="fld"><span>Visit date</span><input type="date" id="${id}-date" data-fu="${fid}" data-k="date" value="${esc(f.date)}"></label><label class="fld"><span>Course</span><select id="${id}-course" data-fu="${fid}" data-k="course">${COURSES.map(([v,t])=>`<option value="${v}"${v===f.course?' selected':''}>${t}</option>`).join('')}</select></label><span class="pod" data-pod="${fid}">${esc(podLabel(op,f.date))}</span><button type="button" class="btn sm danger del" data-delfu="${fid}">Remove visit</button></div>${txHTML(id+'-notes','Visit notes','notes',f.notes,'GCS, wound, drain, CSF leak, deficits better or worse, histopathology, plan',f.fid)}${filmsHTML(f.fid,'Follow-up imaging')}</article>`;
+}
+function renderFUs(){
+  if(!cur)return;const box=$('#fus');
+  if(dictTarget&&box.contains(dictTarget)){dictTarget=null;stopDictation()}
+  const list=[...cur.followups].sort(byDate);
+  box.innerHTML=list.length?list.map(f=>fuHTML(f,cur.opDate)).join(''):'<p class="muted">No follow-up visits yet. Add one for each review after surgery, with its own notes and scans.</p>';
+  list.forEach(f=>renderFilms(f.fid));paintMics();fit(box);
+}
+function addFU(){
+  if(!cur)return;
+  const f={fid:rid('f'),date:today(),course:'',notes:'',images:[]};
+  cur.followups.push(f);markDirty(cur);renderFUs();
+  const el=document.getElementById('fu-'+f.fid+'-notes');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function delFU(fid){
+  const c=cur;if(!c)return;const f=c.followups.find(x=>x.fid===fid);if(!f)return;
+  M(c).trash.push(...f.images.map(x=>x.id));c.followups=c.followups.filter(x=>x!==f);markDirty(c);renderFUs();
+}
+async function deleteCase(){
+  const c=cur;if(!c)return;const m=M(c),was=cases.has(c.id);
+  await stopDictation();m.deleted=true;dirty.delete(c);
+  if(flushing)await flushing;
+  try{if(was)await delMany('cases',[c.id]);await delMany('images',[...allIds(c),...m.trash])}
+  catch(e){m.deleted=false;toast('Couldn’t delete the case. Try again.');return}
+  cases.delete(c.id);
+  if(was){const at=Date.now();tombs.set(c.id,{at,sent:false});sentCase.delete(c.id);write('sync',s=>{s.put({k:'t:'+c.id,at,sent:false});s.delete('c:'+c.id)}).catch(()=>{});scheduleSync(1500)}
+  cur=null;closeViewer();dropURLs();renderSheet();renderList();renderStats();paintBanners();paintData();
+  if(dirty.size){clearTimeout(saveT);saveT=setTimeout(flushAll,350)}
+  toast(was?'Case deleted.':'Draft discarded.');
+}
+
+/* voice typing with the browser's speech recognition; keyboard dictation always works too */
+function makeDict(){
+  if(!SR)return null;
+  let rec=null,state='idle',stopping=false,err=null;
+  const hs={p:new Set(),f:new Set(),s:new Set()};
+  const emit=(k,v)=>hs[k].forEach(fn=>{try{fn(v)}catch(e){}});
+  const set=(s,reason)=>{state=s;emit('s',reason?{state:s,reason}:{state:s})};
+  const code=e=>({'not-allowed':'not_granted','service-not-allowed':'not_granted','language-not-supported':'unavailable','no-speech':'no_speech','audio-capture':'no_mic','network':'network','aborted':'stopped'})[e]||'upstream_error';
+  return{
+    start(o){
+      if(rec)return Promise.resolve();
+      return new Promise((res,rej)=>{
+        let r;try{r=new SR()}catch(e){rej({code:'unavailable'});return}
+        rec=r;err=null;stopping=false;let started=false;
+        r.lang=o&&o.language==='ar'?'ar-SA':'en-US';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+        r.onstart=()=>{started=true;set('listening');res()};
+        r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=(e.results[i][0]&&e.results[i][0].transcript)||'';if(e.results[i].isFinal){if(t.trim())emit('f',{text:' '+t.trim()})}else interim+=t}emit('p',{text:interim.trim()})};
+        r.onerror=e=>{err=code(e.error);if(!started)rej({code:err})};
+        r.onend=()=>{rec=null;emit('p',{text:''});const why=stopping?'stopped':(err||'ended');stopping=false;if(!started)rej({code:why});set('idle',why)};
+        set('starting');
+        try{r.start()}catch(e){rec=null;set('idle','upstream_error');rej({code:'upstream_error'})}
+      });
+    },
+    stop(){return new Promise(res=>{if(!rec){res();return}const r=rec;stopping=true;if(state!=='idle')set('finishing');const t=setTimeout(res,3000);r.addEventListener('end',()=>{clearTimeout(t);res()},{once:true});try{r.stop()}catch(e){clearTimeout(t);res()}})},
+    active(){return state!=='idle'},
+    onPartial(fn){hs.p.add(fn)},onFinal(fn){hs.f.add(fn)},onState(fn){hs.s.add(fn)}
+  };
+}
+function wireDict(){
+  dict.onPartial(({text})=>{const el=dictTarget;if(!el)return;const p=document.querySelector(`.partial[data-for="${CSS.escape(el.id)}"]`);if(p){p.textContent=text;p.hidden=!text}});
+  dict.onFinal(({text})=>{const el=dictTarget;clearPartials();if(el&&document.body.contains(el))insertText(el,text)});
+  dict.onState(({state,reason})=>{if(state==='starting')sawStart=true;if(state==='idle'){dictEnded(reason);return}dictState=state;paintMics()});
+}
+function micClick(el){
+  if(!dict||!el)return;
+  if(dict.active()){
+    if(dictTarget===el){dict.stop();return}
+    clearPartials();dictTarget=el;paintMics();return;
+  }
+  dictTarget=el;sawStart=false;
+  const p=dict.start({language:lang});
+  if(dictState==='idle')dictState='starting';
+  paintMics();
+  p.catch(err=>{if(!sawStart)dictEnded(err&&err.code)});
+}
+async function stopDictation(){if(dict&&dict.active()){try{await dict.stop()}catch(e){}}}
+function dictEnded(code){
+  dictTarget=null;dictState='idle';clearPartials();
+  const m={no_speech:'No speech was heard. Press Dictate and speak.',no_mic:'No microphone was found.',network:'Voice typing needs an internet connection. Offline, use the microphone key on your keyboard.',upstream_error:'Voice typing stopped unexpectedly. Try again.'};
+  if(code==='not_granted'){dictOff=true;LS.set('ncl.dictOff','1');toast('Voice typing isn’t allowed here. Tap a box and use the microphone key on your keyboard instead.')}
+  else if(code==='unavailable'){
+    if(lang==='ar')toast('Arabic voice typing isn’t available here. Switch to English, or use the microphone key on your keyboard.');
+    else{dictOff=true;LS.set('ncl.dictOff','1');toast('Voice typing isn’t available here. Use the microphone key on your keyboard.')}
+  }else if(m[code])toast(m[code]);
+  paintMics();
+}
+function clearPartials(){$$('.partial').forEach(p=>{p.textContent='';p.hidden=true})}
+function insertText(el,t){
+  if(!t)return;
+  const v=el.value,focused=document.activeElement===el;
+  const s=focused?el.selectionStart:v.length,e=focused?el.selectionEnd:v.length,before=v.slice(0,s);
+  if(!before||/\s$/.test(before))t=t.replace(/^\s+/,'');
+  el.value=before+t+v.slice(e);
+  if(focused){const p=s+t.length;el.setSelectionRange(p,p)}
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function paintMics(){
+  const ok=!!dict&&!dictOff,act=ok&&dictState!=='idle'&&!!dictTarget;
+  for(const b of $$('[data-mic]')){
+    b.hidden=!ok;const on=act&&b.dataset.mic===dictTarget.id;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+    const l=b.querySelector('.lbl');if(l)l.textContent=on?(dictState==='starting'?'Starting…':dictState==='finishing'?'Finishing…':'Stop'):'Dictate';
+  }
+  $('#langSeg').hidden=!ok;$$('#langSeg button').forEach(b=>{b.disabled=act});
+  $('#voiceHint').hidden=ok;
+  $('#voiceText').textContent='Voice typing: tap a box, then the microphone key on your keyboard. It works in Arabic and English.';
+  $('#voiceRetry').hidden=!(dict&&dictOff);
+  const li=$('#listening');li.hidden=!act;
+  if(act){const lab=document.querySelector(`label[for="${CSS.escape(dictTarget.id)}"]`);$('#lisWhat').textContent=lab?lab.textContent:'text'}
+}
+function setLang(l){if(dict&&dict.active())return;lang=l==='ar'?'ar':'en';LS.set('ncl.lang',lang);paintLang()}
+function paintLang(){$$('#langSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)))}
+
+/* image viewer */
+function openViewer(scope,i){if(!cur)return;viewer={c:cur,scope,i,tok:0,file:null};$('#viewer').hidden=false;document.body.style.overflow='hidden';paintViewer();$('#vClose').focus()}
+function closeViewer(){if(!viewer)return;const {c,scope}=viewer;viewer=null;$('#viewer').hidden=true;$('#vStage').innerHTML='';document.body.style.overflow='';if(c===cur)renderFilms(scope)}
+function vImg(){if(!viewer)return null;const list=imgList(viewer.c,viewer.scope)||[];return list[viewer.i]||null}
+async function paintViewer(){
+  const v=viewer;if(!v)return;
+  const list=imgList(v.c,v.scope)||[];if(!list.length){closeViewer();return}
+  v.i=Math.max(0,Math.min(v.i,list.length-1));const im=list[v.i],tok=++v.tok;
+  const f=v.scope==='main'?null:v.c.followups.find(x=>x.fid===v.scope);
+  $('#vScope').textContent=f?'Follow-up'+(f.date?', '+fmtD(f.date):''):'Imaging';
+  $('#vCount').textContent=(v.i+1)+' of '+list.length;
+  $('#vKind').value=im.kind;$('#vNote').value=im.note||'';
+  $('#vPrev').hidden=$('#vNext').hidden=list.length<2;unarm($('#vDel'));
+  const st=$('#vStage');st.classList.remove('z');st.scrollTo(0,0);st.innerHTML='<div class="vmsg"><p>Loading…</p></div>';v.file=null;
+  if(im.type==='application/pdf'){
+    let rec=null;try{rec=await getOne('images',im.id)}catch(e){}
+    if(viewer!==v||tok!==v.tok)return;
+    if(!rec){st.innerHTML='<div class="vmsg"><p>This document is not on this device.</p></div>';return}
+    v.file=new File([rec.data],(fileSafe(im.note)||'document')+'.pdf',{type:'application/pdf'});
+    st.innerHTML='<div class="vmsg"><p>PDF document</p><button type="button" class="btn" id="vPdf">Open or share</button></div>';
+    return;
+  }
+  let u=null;try{u=await fullURL(im.id)}catch(e){}
+  if(viewer!==v||tok!==v.tok)return;
+  st.innerHTML=u?`<img src="${u}" alt="${esc(im.kind)} image">`:'<div class="vmsg"><p>This image is not on this device.</p></div>';
+}
+function vNav(d){if(!viewer)return;const list=imgList(viewer.c,viewer.scope)||[];if(list.length<2)return;viewer.i=(viewer.i+d+list.length)%list.length;paintViewer()}
+function vRemove(){
+  if(!viewer)return;const {c,scope,i}=viewer,list=imgList(c,scope);if(!list)return;
+  const [im]=list.splice(i,1);if(im){M(c).trash.push(im.id);markDirty(c)}
+  if(c===cur)renderFilms(scope);
+  if(!list.length)closeViewer();else paintViewer();
+}
+
+/* files out: share sheet on phones, download elsewhere */
+function canShareFile(file){try{return coarse&&!!navigator.canShare&&navigator.canShare({files:[file]})}catch(e){return false}}
+async function saveFile(file,open){
+  if(canShareFile(file)){
+    try{await navigator.share({files:[file]});return'shared'}
+    catch(e){if(e&&e.name==='AbortError')return'cancelled'}
+  }
+  const u=URL.createObjectURL(file);
+  if(open){const w=window.open(u,'_blank');if(w){setTimeout(()=>URL.revokeObjectURL(u),120000);return'opened'}}
+  const a=document.createElement('a');a.href=u;a.download=file.name;a.rel='noopener';document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),120000);return'downloaded';
+}
+function dialog(t,p,ok,fn){$('#dlgT').textContent=t;$('#dlgP').textContent=p;$('#dlgOk').textContent=ok;dlgFn=fn;$('#dlg').hidden=false;$('#dlgOk').focus()}
+function closeDlg(){$('#dlg').hidden=true;dlgFn=null}
+function busy(b,t){b.dataset.html=b.innerHTML;b.disabled=true;b.textContent=t}
+function unbusy(b){b.disabled=false;if(b.dataset.html!=null){b.innerHTML=b.dataset.html;delete b.dataset.html}}
+function cell(v){let s=v==null?'':String(v);if(/^[=+\-@]/.test(s))s=' '+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function exportCSV(){
+  const all=sorted();if(!all.length){toast('There are no cases to export yet.');return}
+  const H=['Case date','Patient name','Age','Sex','File no.','Senior surgeon','Diagnosis','Operation','Operation date','History','Examination findings','Imaging findings','Images','Follow-up visits','Last follow-up','Follow-up notes'];
+  const rows=all.map(d=>{const fu=[...d.followups].sort(byDate);return[d.date,d.name,d.age,d.sex,d.mrn,d.senior,d.diagnosis,d.operation,d.opDate,d.history,d.findings,d.imaging,nImgs(d),fu.length,fu.length?fu[fu.length-1].date:'',fu.map(f=>[f.date,podLabel(d.opDate,f.date),f.course].filter(Boolean).join(', ')+(f.notes?': '+f.notes:'')).join('\n')]});
+  const csv='﻿'+[H,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
+  saveFile(new File([csv],'neurosurgery-cases-'+today()+'.csv',{type:'text/csv'})).then(r=>{if(r==='downloaded')toast('Case list downloaded.')});
+}
+function reportHTML(d,uris){
+  const row=(k,v)=>v&&String(v).trim()?`<tr><th>${esc(k)}</th><td dir="auto">${esc(v)}</td></tr>`:'';
+  const txt=(h,v)=>v&&v.trim()?`<h2>${esc(h)}</h2><div class="t" dir="auto">${esc(v)}</div>`:'';
+  const figs=list=>{const xs=list.filter(im=>uris[im.id]);return xs.length?`<div class="imgs">${xs.map(im=>`<figure><img src="${uris[im.id]}" alt="${esc(im.kind)}"><figcaption dir="auto"><b>${esc(im.kind)}</b> ${esc(im.note)}</figcaption></figure>`).join('')}</div>`:''};
+  const pdfs=list=>{const n=list.filter(im=>im.type==='application/pdf').length;return n?`<p class="m">${plural(n,'PDF document')} kept in the app.</p>`:''};
+  const fus=[...d.followups].sort(byDate);
+  return`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.name||'Patient')} case report</title><style>
+body{font:15px/1.55 -apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Arial,sans-serif;color:#111;max-width:860px;margin:28px auto;padding:0 18px}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px}
+.m{color:#555;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;margin:12px 0 8px}
+th,td{border:1px solid #d0d7d5;padding:7px 10px;text-align:start;vertical-align:top}
+th{width:32%;background:#f2f5f4;font-weight:600}
+h2{font-size:19px;margin:24px 0 8px;padding-top:10px;border-top:2px solid #111}
+h3{font-size:16px;margin:0 0 6px}
+h3 span{font-weight:500;color:#0a5c53;margin-inline-start:10px}
+.t{white-space:pre-wrap}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0}
+figure{margin:0;break-inside:avoid}
+figure img{display:block;width:100%;background:#000;border-radius:4px}
+figcaption{font-size:13px;color:#444;margin-top:4px}
+.fu{border:1px solid #d0d7d5;border-radius:8px;padding:12px 14px;margin:12px 0;break-inside:avoid}
+.foot{margin-top:28px;font-size:13px}
+</style></head><body>
+<h1 dir="auto">${esc(d.name.trim()||'Unnamed patient')}</h1>
+<p class="m">Case date ${esc(fmtD(d.date)||'not set')}</p>
+<table>${row('Age',d.age)}${row('Sex',d.sex)}${row('File no.',d.mrn)}${row('Senior surgeon',d.senior)}${row('Diagnosis',d.diagnosis)}${row('Operation',d.operation)}${row('Operation date',fmtD(d.opDate))}</table>
+${txt('History',d.history)}${txt('Examination findings',d.findings)}
+${d.images.length||d.imaging.trim()?'<h2>Imaging</h2>':''}${d.imaging.trim()?`<div class="t" dir="auto">${esc(d.imaging)}</div>`:''}${figs(d.images)}${pdfs(d.images)}
+${fus.length?'<h2>Post-op follow-up</h2>'+fus.map(f=>{const p=podLabel(d.opDate,f.date);return`<section class="fu"><h3>${esc(fmtD(f.date)||'Undated visit')}${p?`<span>${esc(p)}</span>`:''}${f.course?`<span>${esc(f.course)}</span>`:''}</h3>${f.notes.trim()?`<div class="t" dir="auto">${esc(f.notes)}</div>`:''}${figs(f.images)}${pdfs(f.images)}</section>`}).join(''):''}
+<p class="m foot">Exported from Neurosurgery Case Log on ${esc(fmtD(today()))}. Contains confidential patient information.</p>
+</body></html>`;
+}
+const toDataURL=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(b)});
+async function caseReport(btn){
+  if(!cur)return;const c=cur;await flushAll();busy(btn,'Preparing…');
+  try{
+    const uris={};
+    for(const im of [...c.images,...c.followups.flatMap(f=>f.images)]){
+      if(im.type==='application/pdf')continue;
+      try{const rec=await getOne('images',im.id);if(!rec)continue;const u=await toDataURL(new Blob([rec.data],{type:rec.type||im.type}));if(/^data:image\//.test(u))uris[im.id]=u}catch(e){}
+    }
+    const file=new File([reportHTML(c,uris)],'case-'+(fileSafe(c.name.trim())||'patient')+'-'+(c.date||today())+'.html',{type:'text/html'});
+    dialog('Case report ready','Open it from Files or a browser, then print it or save it as a PDF to share with your senior.','Save report',()=>saveFile(file).then(r=>{if(r==='downloaded')toast('Report downloaded.')}));
+  }catch(e){toast('Couldn’t create the report. Try again.')}
+  finally{unbusy(btn)}
+}
+
+/* backup and restore: one .zip with cases.json and every image */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipper(){
+  const enc=new TextEncoder(),cen=[],now=new Date();
+  const tm=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dt=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+  let blob=new Blob([]),off=0,n=0;
+  return{
+    add(name,data){
+      const nm=enc.encode(name),crc=crc32(data),sz=data.length,h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+      blob=new Blob([blob,h.buffer,nm,data]);
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+      cen.push(c.buffer,nm);off+=30+nm.length+sz;n++;
+    },
+    done(){let cs=0;for(const p of cen)cs+=p.byteLength;const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,n,true);e.setUint16(10,n,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([blob,...cen,e.buffer],{type:'application/zip'})}
+  };
+}
+async function buildBackup(){
+  const list=[...cases.values()].map(c=>JSON.parse(JSON.stringify(c))),z=zipper(),ids=[...new Set(list.flatMap(allIds))];
+  let n=0,miss=0;
+  for(const id of ids){const rec=await getOne('images',id);if(!rec){miss++;continue}z.add('images/'+id+'.'+extOf(rec.type),new Uint8Array(rec.data));n++}
+  z.add('cases.json',new TextEncoder().encode(JSON.stringify({app:'neuro-case-log',format:1,exportedAt:new Date().toISOString(),cases:list})));
+  return{blob:z.done(),cases:list.length,images:n,missing:miss};
+}
+async function startBackup(btn){
+  if(!cases.size){toast('There are no cases to back up yet.');return}
+  await flushAll();busy(btn,'Preparing…');
+  try{
+    const r=await buildBackup(),file=new File([r.blob],'case-log-backup-'+today()+'.zip',{type:'application/zip'});
+    dialog('Backup ready',`${plural(r.cases,'case')} and ${plural(r.images,'image')}, ${mb(file.size)}. Save it to iCloud Drive or another safe place, or send it to yourself.`,'Save backup',()=>saveFile(file).then(res=>{if(res==='cancelled')return;LS.set('ncl.backup',String(Date.now()));paintBanners();paintData();toast(res==='downloaded'?'Backup downloaded. Keep the file somewhere safe.':'Backup saved.')}));
+  }catch(e){toast(e&&e.name==='QuotaExceededError'?'Not enough free space to make the backup.':'Couldn’t create the backup. Try again.')}
+  finally{unbusy(btn)}
+}
+async function readZip(file){
+  const size=file.size,tailLen=Math.min(size,65557);
+  const tail=new DataView(await file.slice(size-tailLen).arrayBuffer());
+  let eo=-1;for(let i=tailLen-22;i>=0;i--){if(tail.getUint32(i,true)===0x06054b50){eo=i;break}}
+  if(eo<0)throw new Error('This file is not a Case Log backup.');
+  const count=tail.getUint16(eo+10,true),cdSize=tail.getUint32(eo+12,true),cdOff=tail.getUint32(eo+16,true);
+  if(count===0xFFFF||cdOff===0xFFFFFFFF)throw new Error('This backup is too large to open here.');
+  const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer()),dec=new TextDecoder(),entries=[];
+  let p=0;
+  for(let i=0;i<count;i++){
+    if(p+46>cd.byteLength||cd.getUint32(p,true)!==0x02014b50)throw new Error('This backup file is damaged.');
+    const nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true);
+    entries.push({method:cd.getUint16(p+10,true),comp:cd.getUint32(p+20,true),lho:cd.getUint32(p+42,true),name:dec.decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nl))});
+    p+=46+nl+xl+cl;
+  }
+  return{entries,async read(e){
+    const lh=new DataView(await file.slice(e.lho,e.lho+30).arrayBuffer());
+    if(lh.getUint32(0,true)!==0x04034b50)throw new Error('This backup file is damaged.');
+    const start=e.lho+30+lh.getUint16(26,true)+lh.getUint16(28,true),raw=file.slice(start,start+e.comp);
+    if(e.method===0)return raw;
+    if(e.method===8&&typeof DecompressionStream!=='undefined')return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    throw new Error('This backup uses a format this phone can’t open.');
+  }};
+}
+async function onRestoreFile(f){
+  if(!idb){toast('Storage isn’t available.');return}
+  try{
+    const z=await readZip(f),cj=z.entries.find(x=>x.name.split('/').pop()==='cases.json'&&!x.name.includes('__MACOSX'));
+    if(!cj)throw new Error('This file is not a Case Log backup.');
+    const j=JSON.parse(await (await z.read(cj)).text());
+    const inc=(Array.isArray(j)?j:j&&Array.isArray(j.cases)?j.cases:[]).filter(c=>c&&typeof c.id==='string'&&c.id).map(norm);
+    if(!inc.length)throw new Error('This backup has no cases.');
+    const imgs=new Map();
+    for(const x of z.entries){const m=/(?:^|\/)images\/([A-Za-z0-9_-]{1,80})\.([A-Za-z0-9]{1,5})$/.exec(x.name);if(m&&!x.name.includes('__MACOSX'))imgs.set(m[1],{x,ext:m[2]})}
+    const take=inc.filter(c=>{const l=cases.get(c.id);return!l||(c.updatedAt||0)>(l.updatedAt||0)});
+    if(!take.length){toast('Everything in this backup is already on this device.');return}
+    const when=j&&j.exportedAt?fmtD(String(j.exportedAt).slice(0,10)):'',nImg=[...new Set(take.flatMap(allIds))].filter(id=>imgs.has(id)).length;
+    dialog('Restore this backup?',`It${when?' was made on '+when+' and':''} has ${plural(inc.length,'case')}. ${plural(take.length,'case')} and ${plural(nImg,'image')} will be added or updated. Cases already on this device that are newer stay as they are.`,'Restore',()=>applyRestore(z,take,imgs));
+  }catch(e){toast((e&&e.message)||'Couldn’t read this backup file.')}
+}
+async function applyRestore(z,list,imgs){
+  if(cur){await stopDictation();await flushAll()}
+  const ids=[...new Set(list.flatMap(allIds))],types=new Map();
+  list.forEach(c=>[...c.images,...c.followups.flatMap(f=>f.images)].forEach(im=>types.set(im.id,im.type)));
+  let i=0,missing=0;
+  try{
+    for(const id of ids){
+      i++;if(i===1||i%5===0||i===ids.length)toast(`Restoring images: ${i} of ${ids.length}`,null,60000);
+      if(await hasOne('images',id))continue;
+      const hit=imgs.get(id);if(!hit){missing++;continue}
+      const buf=await (await z.read(hit.x)).arrayBuffer();
+      await putOne('images',{id,type:types.get(id)||typeOfExt(hit.ext),data:buf,thumb:null,size:buf.byteLength,at:Date.now()});
+    }
+    for(const c of list){await putOne('cases',JSON.parse(JSON.stringify(c)));cases.set(c.id,c);if(cur&&cur.id===c.id)cur=c}
+    toast(`Restored ${plural(list.length,'case')}.`+(missing?` ${plural(missing,'image')} were not in the backup.`:''));
+  }catch(e){toast(e&&e.name==='QuotaExceededError'?'This device is out of storage. Some cases were not restored.':'Restore stopped: '+((e&&e.message)||'error'))}
+  dropURLs();renderList();renderStats();renderSheet();paintBanners();paintData();scheduleSync(1000);
+}
+
+/* sync between your two devices through your own Supabase project.
+   Every package is encrypted here (AES-256-GCM) with a key only the two paired devices hold,
+   and it is deleted from Supabase as soon as the other device has collected it. */
+const PART=350000,WAIT_LIMIT=100e6;
+let sync=null,skey=null,syncBusy=false,syncAgain=false,syncT=0,syncErr='',syncMsg='',spState=null,scanStream=null,scanTimer=0;
+const sentCase=new Map(),knownImg=new Set(),tombs=new Map(),gotImgs=new Set();
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function b64e(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function b64d(str){const s=atob(str),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+const b64u=u8=>b64e(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>b64d(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
+const devName=()=>isIOS?(/iPad/.test(navigator.userAgent)?'iPad':'iPhone'):coarse?'phone':'computer';
+const peerName=()=>(sync&&sync.peer&&sync.peer.name)||'other device';
+const putSync=r=>putOne('sync',r);
+const keysOf=n=>rq(idb.transaction(n,'readonly').objectStore(n).getAllKeys());
+const importKey=s=>crypto.subtle.importKey('raw',unb64u(s),{name:'AES-GCM'},false,['encrypt','decrypt']);
+const pairCode=()=>JSON.stringify({app:'caselog',v:1,u:sync.url,k:sync.key,b:sync.box,s:sync.secret,n:sync.name});
+function hdrs(key){const h={'Content-Type':'application/json',apikey:key};if(/^eyJ/.test(key))h.Authorization='Bearer '+key;return h}
+async function call(cfg,fn,args){
+  let r;
+  try{r=await fetch(cfg.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:hdrs(cfg.key),body:JSON.stringify(args),cache:'no-store'})}
+  catch(e){throw{code:navigator.onLine===false?'offline':'network'}}
+  const t=await r.text().catch(()=>'');
+  if(!r.ok)throw{code:r.status===404||/PGRST202|Could not find the function/i.test(t)?'nosetup':r.status===401||/Invalid API key|No API key/i.test(t)?'badkey':/relay full/i.test(t)?'full':r.status>=500?'down':'http',status:r.status};
+  return t?JSON.parse(t):null;
+}
+const rpc=(fn,args)=>call(sync,fn,args);
+async function seal(h,bin,pk){
+  const hb=new TextEncoder().encode(JSON.stringify(h)),b=bin?new Uint8Array(bin):new Uint8Array(0),plain=new Uint8Array(4+hb.length+b.length);
+  new DataView(plain.buffer).setUint32(0,hb.length);plain.set(hb,4);plain.set(b,4+hb.length);
+  const iv=rnd(12),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(sync.box+'|'+pk)},skey,plain));
+  const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64e(out);
+}
+async function unseal(str,pk){
+  const all=b64d(str);
+  const plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.subarray(0,12),additionalData:new TextEncoder().encode(sync.box+'|'+pk)},skey,all.subarray(12)));
+  const hl=new DataView(plain.buffer).getUint32(0);
+  return{h:JSON.parse(new TextDecoder().decode(plain.subarray(4,4+hl))),bin:plain.slice(4+hl)};
+}
+async function sendPacket(h,bin){
+  const pk='p'+b64u(rnd(12)),enc=await seal(h,bin,pk),n=Math.max(1,Math.ceil(enc.length/PART));
+  try{for(let i=0;i<n;i++)await rpc('case_log_put',{p_box:sync.box,p_sender:sync.dev,p_packet:pk,p_part:i,p_parts:n,p_body:enc.slice(i*PART,(i+1)*PART)})}
+  catch(e){rpc('case_log_delete',{p_box:sync.box,p_packets:[pk]}).catch(()=>{});throw e}
+  return enc.length;
+}
+function scheduleSync(ms){if(!sync||!skey)return;clearTimeout(syncT);syncT=setTimeout(syncNow,ms||0)}
+async function syncNow(){
+  if(!sync||!skey||!idb)return;
+  if(syncBusy){syncAgain=true;return}
+  clearTimeout(syncT);
+  if(navigator.onLine===false){syncErr='offline';paintSync();return}
+  syncBusy=true;syncErr='';syncMsg='';paintSync();
+  try{
+    await flushAll();
+    const got=await receive(),out=await send();
+    sync.lastOk=Date.now();await putSync(sync);
+    if(got.changed){renderList();renderStats();paintData();paintBanners();toast(`${plural(got.changed,'case')} updated from your ${peerName()}.`)}
+    if(got.bad)toast(`${plural(got.bad,'item')} from an older pairing couldn’t be opened and ${got.bad===1?'was':'were'} removed.`);
+    if(cur&&allIds(cur).some(id=>gotImgs.has(id))){renderFilms('main');cur.followups.forEach(f=>renderFilms(f.fid))}
+    gotImgs.clear();
+    syncMsg=out.full?`More will be sent once your ${peerName()} collects what is already waiting.`:'';
+  }catch(e){syncErr=(e&&e.code)||'http'}
+  finally{syncBusy=false;paintSync();if(syncAgain){syncAgain=false;scheduleSync(1500)}}
+}
+async function receive(){
+  const parts=new Map();let after=0;
+  for(let i=0;i<10;i++){
+    const rows=await rpc('case_log_list',{p_box:sync.box,p_me:sync.dev,p_after:after,p_limit:1000})||[];
+    for(const r of rows){if(!parts.has(r.packet))parts.set(r.packet,[]);parts.get(r.packet).push(r)}
+    if(rows.length<1000)break;after=rows[rows.length-1].id;
+  }
+  const ready=[...parts.entries()].filter(([,ps])=>ps.length>=ps[0].parts).map(([pk,ps])=>({pk,ps,first:Math.min(...ps.map(x=>x.id))})).sort((a,b)=>a.first-b.first);
+  let n=0,changed=0,bad=0;
+  for(const {pk,ps} of ready){
+    n++;if(ready.length>3){syncMsg=`Receiving ${n} of ${ready.length}…`;paintSync()}
+    ps.sort((a,b)=>a.part-b.part);
+    let body='',whole=true;
+    for(let i=0;i<ps.length&&whole;){
+      const batch=[];let sz=0;
+      while(i<ps.length&&(!batch.length||sz+ps[i].size<=1500000)){batch.push(ps[i]);sz+=ps[i].size;i++}
+      const res=await rpc('case_log_get',{p_box:sync.box,p_ids:batch.map(x=>x.id)})||[];
+      const m=new Map(res.map(x=>[x.id,x.body]));
+      for(const x of batch){const b=m.get(x.id);if(typeof b!=='string'){whole=false;break}body+=b}
+    }
+    if(!whole)continue;
+    let msg=null;
+    try{msg=await unseal(body,pk)}catch(e){bad++}
+    if(msg&&await applyMsg(msg.h,msg.bin))changed++;
+    await rpc('case_log_delete',{p_box:sync.box,p_packets:[pk]});
+  }
+  return{changed,bad};
+}
+async function applyMsg(h,bin){
+  if(!h||typeof h!=='object')return false;
+  if(h.t==='hello'){
+    const first=!sync.peerSeen;sync.peer={name:String(h.name||'other device').slice(0,40),at:Date.now()};sync.peerSeen=true;await putSync(sync);
+    if(first)toast(`Paired with your ${sync.peer.name}. Sync is on.`);
+    return false;
+  }
+  if(h.t==='have'){
+    const recs=[];
+    for(const id of Array.isArray(h.imgs)?h.imgs:[])if(typeof id==='string'&&!knownImg.has(id)){knownImg.add(id);recs.push({k:'i:'+id})}
+    const hc=h.cases&&typeof h.cases==='object'?h.cases:{};
+    for(const id of Object.keys(hc)){const l=cases.get(id);if(l&&(+hc[id]||0)>=(l.updatedAt||0)&&(sentCase.get(id)||0)<(l.updatedAt||0)){sentCase.set(id,l.updatedAt||0);recs.push({k:'c:'+id,at:l.updatedAt||0})}}
+    if(recs.length)await write('sync',s=>recs.forEach(r=>s.put(r)));
+    return false;
+  }
+  if(h.t==='img'&&typeof h.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(h.id)){
+    if(!(await hasOne('images',h.id))){await putOne('images',{id:h.id,type:String(h.type||'image/jpeg'),data:bin.buffer,thumb:null,size:bin.byteLength,at:Date.now()});gotImgs.add(h.id)}
+    if(!knownImg.has(h.id)){knownImg.add(h.id);await putSync({k:'i:'+h.id})}
+    return false;
+  }
+  if(h.t==='case'&&h.c&&typeof h.c.id==='string'){
+    const c=norm(h.c),t=tombs.get(c.id),l=cases.get(c.id);
+    if(t&&t.at>=(c.updatedAt||0))return false;
+    if(l&&((l.updatedAt||0)>=(c.updatedAt||0)||dirty.has(l)))return false;
+    await putOne('cases',JSON.parse(JSON.stringify(c)));
+    cases.set(c.id,c);sentCase.set(c.id,c.updatedAt||0);await putSync({k:'c:'+c.id,at:c.updatedAt||0});
+    if(t){tombs.delete(c.id);delMany('sync',['t:'+c.id]).catch(()=>{})}
+    if(l){const now=new Set(allIds(c));await dropOrphans(allIds(l).filter(id=>!now.has(id)))}
+    if(cur&&cur.id===c.id){closeViewer();cur=c;renderSheet()}
+    return true;
+  }
+  if(h.t==='del'&&typeof h.id==='string'){
+    const at=+h.at||0,l=cases.get(h.id);
+    tombs.set(h.id,{at,sent:true});await putSync({k:'t:'+h.id,at,sent:true});
+    if(l&&(l.updatedAt||0)<=at&&!dirty.has(l)){
+      await delMany('cases',[h.id]);cases.delete(h.id);sentCase.delete(h.id);delMany('sync',['c:'+h.id]).catch(()=>{});
+      await dropOrphans(allIds(l));
+      if(cur&&cur.id===h.id){closeViewer();cur=null;dropURLs();renderSheet();toast('This case was deleted on your other device.')}
+      return true;
+    }
+  }
+  return false;
+}
+async function dropOrphans(ids){
+  if(!ids.length)return;
+  const used=new Set();for(const c of cases.values())allIds(c).forEach(x=>used.add(x));
+  const gone=ids.filter(x=>!used.has(x));if(gone.length){await delMany('images',gone);gone.forEach(dropURL)}
+}
+async function send(){
+  if(!sync.haveSent){
+    await sendPacket({t:'hello',name:sync.name});
+    const cs={};for(const c of cases.values())cs[c.id]=c.updatedAt||0;
+    await sendPacket({t:'have',imgs:await keysOf('images'),cases:cs});
+    sync.haveSent=true;await putSync(sync);
+  }
+  if(!sync.peerSeen)return{};
+  let waiting=+(await rpc('case_log_pending',{p_box:sync.box,p_me:sync.dev}))||0,n=0;
+  for(const [id,t] of tombs){if(t.sent)continue;waiting+=await sendPacket({t:'del',id,at:t.at});t.sent=true;await putSync({k:'t:'+id,at:t.at,sent:true})}
+  const todo=[...cases.values()].filter(c=>(sentCase.get(c.id)||0)<(c.updatedAt||0)).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
+  for(const c of todo){
+    for(const id of allIds(c)){
+      if(knownImg.has(id))continue;
+      if(waiting>WAIT_LIMIT)return{full:true};
+      const rec=await getOne('images',id);if(!rec)continue;
+      waiting+=await sendPacket({t:'img',id,type:rec.type},rec.data);
+      knownImg.add(id);await putSync({k:'i:'+id});
+      n++;syncMsg=`Sending images: ${n}`;paintSync();
+    }
+    if(waiting>WAIT_LIMIT)return{full:true};
+    if(!cases.has(c.id))continue;
+    const snap=JSON.parse(JSON.stringify(c));
+    waiting+=await sendPacket({t:'case',c:snap});
+    sentCase.set(c.id,snap.updatedAt||0);await putSync({k:'c:'+c.id,at:snap.updatedAt||0});
+  }
+  return{};
+}
+async function loadSync(){
+  try{
+    for(const r of await getAll('sync')){
+      if(r.k==='cfg')sync=r;
+      else if(r.k.startsWith('c:'))sentCase.set(r.k.slice(2),+r.at||0);
+      else if(r.k.startsWith('i:'))knownImg.add(r.k.slice(2));
+      else if(r.k.startsWith('t:'))tombs.set(r.k.slice(2),{at:+r.at||0,sent:!!r.sent});
+    }
+    if(sync&&sync.secret&&window.crypto&&crypto.subtle)skey=await importKey(sync.secret);else sync=null;
+  }catch(e){sync=null;skey=null}
+  paintSync();scheduleSync(800);
+}
+async function resetSyncMeta(){
+  sentCase.clear();knownImg.clear();tombs.clear();
+  const ks=(await keysOf('sync')).filter(k=>k!=='cfg');if(ks.length)await delMany('sync',ks);
+}
+function normUrl(u){
+  u=String(u||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/i,'').replace(/\/+$/,'');
+  if(/^[a-z0-9]{10,40}$/i.test(u))u='https://'+u+'.supabase.co';
+  if(/^[a-z0-9-]+\.supabase\.co$/i.test(u))u='https://'+u;
+  return u.replace(/^https:\/\/([^/]+)/i,(m,h)=>'https://'+h.toLowerCase());
+}
+function jwtRole(k){try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role||''}catch(e){return''}}
+async function testSupabase(url,key){
+  if(!(window.crypto&&crypto.subtle))throw{code:'insecure'};
+  url=normUrl(url);key=String(key||'').trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))throw{code:'badurl'};
+  if(/^sb_secret_/.test(key)||jwtRole(key)==='service_role')throw{code:'secretkey'};
+  if(key.length<20||/\s/.test(key))throw{code:'badkey'};
+  const cfg={url,key},box='t'+b64u(rnd(16)),me='d'+b64u(rnd(9)),other='d'+b64u(rnd(9)),pk='p'+b64u(rnd(9));
+  await call(cfg,'case_log_put',{p_box:box,p_sender:other,p_packet:pk,p_part:0,p_parts:1,p_body:'dGVzdA=='});
+  const rows=await call(cfg,'case_log_list',{p_box:box,p_me:me,p_after:0,p_limit:10});
+  if(!Array.isArray(rows)||rows.length!==1||rows[0].packet!==pk)throw{code:'selftest'};
+  const got=await call(cfg,'case_log_get',{p_box:box,p_ids:[rows[0].id]});
+  if(!Array.isArray(got)||!got[0]||got[0].body!=='dGVzdA==')throw{code:'selftest'};
+  await call(cfg,'case_log_delete',{p_box:box,p_packets:[pk]});
+  const left=await call(cfg,'case_log_list',{p_box:box,p_me:me,p_after:0,p_limit:10});
+  if(!Array.isArray(left)||left.length)throw{code:'selftest'};
+  return cfg;
+}
+async function createPairing(cfg){
+  const s={k:'cfg',url:cfg.url,key:cfg.key,box:'b'+b64u(rnd(16)),secret:b64u(rnd(32)),dev:'d'+b64u(rnd(9)),name:devName(),role:'host',peer:null,peerSeen:false,haveSent:false,lastOk:0,created:Date.now()};
+  await resetSyncMeta();skey=await importKey(s.secret);sync=s;await putSync(sync);syncErr='';paintSync();scheduleSync(200);
+}
+async function joinPairing(text){
+  if(!(window.crypto&&crypto.subtle))throw{code:'insecure'};
+  let p=null;try{p=JSON.parse(String(text).trim())}catch(e){}
+  if(!p||p.app!=='caselog'||typeof p.u!=='string'||typeof p.k!=='string'||typeof p.b!=='string'||typeof p.s!=='string'||p.b.length<20)throw{code:'badcode'};
+  const url=normUrl(p.u);if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))throw{code:'badcode'};
+  let key;try{key=await importKey(p.s)}catch(e){throw{code:'badcode'}}
+  const dev='d'+b64u(rnd(9));
+  await call({url,key:p.k},'case_log_list',{p_box:p.b,p_me:dev,p_after:0,p_limit:1});
+  await resetSyncMeta();
+  sync={k:'cfg',url,key:p.k,box:p.b,secret:p.s,dev,name:devName(),role:'guest',peer:{name:String(p.n||'computer').slice(0,40),at:0},peerSeen:true,haveSent:false,lastOk:0,created:Date.now()};
+  skey=key;await putSync(sync);syncErr='';paintSync();scheduleSync(100);
+}
+async function unpair(){
+  clearTimeout(syncT);sync=null;skey=null;syncErr='';syncMsg='';sentCase.clear();knownImg.clear();tombs.clear();
+  try{await delMany('sync',await keysOf('sync'))}catch(e){}
+  paintSync();toast('Sync is off on this device. Your cases are still here.');
+}
+const SETUP_ERR={insecure:'Sync needs Case Log to be opened from its secure https address.',badurl:'That doesn’t look like a Supabase Project URL. It looks like https://abcdefghijklmnop.supabase.co',badkey:'Supabase didn’t accept this key. Copy the publishable key (or the anon public key) again.',secretkey:'That is a secret key. Use the publishable key (or the anon public key) instead. A secret key must never be put in an app.',nosetup:'The setup script hasn’t been run in this project yet. Press Copy setup script, paste it into Supabase’s SQL Editor, press Run, then try again.',network:'Can’t reach that address. Check the Project URL and your internet connection.',selftest:'Your project answered, but the test didn’t pass. Run the setup script again, then try again.',badcode:'That isn’t a Case Log pairing code.',offline:'You are offline. Connect to the internet and try again.'};
+const SYNC_ERR={offline:'Offline. Sync will continue when you are back online.',network:'Can’t reach Supabase. Check the internet connection. If your Supabase project is paused, open supabase.com and press Restore.',down:'Supabase isn’t answering. If your project is paused, open supabase.com and press Restore.',nosetup:'The setup script is missing from your Supabase project. Run it again in the SQL Editor.',badkey:'Supabase no longer accepts the key. Turn sync off and set it up again.',full:'Supabase is holding as much as it can. Open Case Log on your other device to collect it.',http:'Supabase returned an error. Sync will try again.'};
+function isoDay(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function since(t){const s=Math.round((Date.now()-t)/1000);if(s<60)return'just now';const m=Math.round(s/60);if(m<60)return plural(m,'minute')+' ago';const h=Math.round(m/60);if(h<24)return plural(h,'hour')+' ago';return'on '+fmtD(isoDay(new Date(t)))}
+function paintSync(){
+  const on=!!sync,peer=on&&sync.peerSeen,host=on&&sync.role==='host',info=$('#syncInfo');
+  $('#syncSetup').hidden=on;$('#syncJoin').hidden=on;$('#syncNowBtn').hidden=!peer;$('#syncShowQR').hidden=!host;$('#syncOff').hidden=!on;
+  $('#syncNowBtn').disabled=syncBusy;
+  let t;
+  if(!on)t='Keep your iPhone and computer up to date through your own Supabase project. Everything is encrypted before it leaves this device, and Supabase deletes each item once your other device has it.';
+  else if(syncErr)t=SYNC_ERR[syncErr]||'Sync problem. It will try again.';
+  else if(!peer)t='Waiting for your other device. On your iPhone, open Case Log, tap Pair by scanning, and scan the pairing code.';
+  else if(syncBusy)t=syncMsg||'Syncing…';
+  else t=`Syncing with your ${peerName()}. Last checked ${sync.lastOk?since(sync.lastOk):'not yet'}.`+(syncMsg?' '+syncMsg:'');
+  info.textContent=t;info.classList.toggle('errtxt',!!(on&&syncErr));
+  const st=document.getElementById('spQRStatus');
+  if(st){st.textContent=peer?`Paired with your ${peerName()}.`:'Waiting for your iPhone to scan this code…';st.classList.toggle('ok',!!peer)}
+}
+function spErr(m){const e=$('#spErr');e.textContent=m||'';e.hidden=!m}
+function openPanel(st){
+  spState=st;spErr('');const T=$('#spT'),B=$('#spBody'),F=$('#spBtns');
+  if(st==='setup'){
+    T.textContent='Set up sync';
+    B.innerHTML='<ol class="steps"><li>In your Supabase project, open <b>SQL Editor</b>, paste the setup script and press <b>Run</b>.<br><button type="button" class="btn sm" data-sp="copysql">Copy setup script</button></li><li>Copy the <b>Project URL</b> (Project Settings → Data API, or the <b>Connect</b> button at the top) and the <b>publishable</b> key (Project Settings → API Keys; older projects call it <b>anon public</b>) into the boxes below.</li></ol><label class="fld2"><span>Project URL</span><input id="spUrl" autocomplete="off" spellcheck="false" placeholder="https://abcdefghijklmnop.supabase.co"></label><label class="fld2"><span>Publishable key</span><input id="spKey" autocomplete="off" spellcheck="false" placeholder="sb_publishable_…"></label>';
+    F.innerHTML='<button type="button" class="btn" data-sp="close">Cancel</button><button type="button" class="btn pri" id="spOk" data-sp="connect">Connect</button>';
+  }else if(st==='qr'){
+    T.textContent='Pair your iPhone';
+    B.innerHTML='<div class="qrbox"><div id="spQR"><p class="muted">Making the code…</p></div><p id="spQRStatus" class="muted" aria-live="polite"></p></div><ol class="steps"><li>On your iPhone, open Case Log from its Home Screen icon.</li><li>In the <b>Sync</b> box, tap <b>Pair by scanning</b> and point the camera at this code.</li></ol><p class="small">This code holds the key that unlocks your synced cases. Don’t photograph it or share it.</p>';
+    F.innerHTML='<button type="button" class="btn pri" data-sp="close">Done</button>';
+  }else if(st==='scan'){
+    T.textContent='Scan the pairing code';
+    B.innerHTML='<video id="spVideo" class="scan" playsinline muted autoplay></video><p>Point the camera at the code on your computer. On the computer, open Case Log and press <b>Show pairing code</b> in the Sync box.</p><p><button type="button" class="linkbtn" data-sp="paste">Paste the code instead</button></p>';
+    F.innerHTML='<button type="button" class="btn" data-sp="close">Cancel</button>';
+  }else if(st==='paste'){
+    T.textContent='Paste the pairing code';
+    B.innerHTML='<p>You can also use the iPhone Camera app: point it at the code, press and hold the text that appears, and choose Copy. Then paste it here.</p><textarea id="spPaste" rows="5" spellcheck="false" autocomplete="off" aria-label="Pairing code"></textarea>';
+    F.innerHTML='<button type="button" class="btn" data-sp="close">Cancel</button><button type="button" class="btn pri" id="spOk" data-sp="join">Pair</button>';
+  }
+  $('#sp').hidden=false;paintSync();
+}
+function closePanel(){stopScan();spState=null;$('#sp').hidden=true;$('#spBody').innerHTML=''}
+function loadScript(src,name){
+  if(window[name])return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window[name]?res():rej(new Error('load'));s.onerror=()=>rej(new Error('load'));document.head.append(s)});
+}
+async function renderQR(el,text){
+  await loadScript('qrcode.min.js','qrcode');
+  const q=window.qrcode(0,'M');q.addData(text,'Byte');q.make();
+  const n=q.getModuleCount(),m=4;let d='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+m} ${y+m}h1v1h-1z`;
+  el.innerHTML=`<svg viewBox="0 0 ${n+2*m} ${n+2*m}" role="img" aria-label="Pairing code" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+async function showPairQR(){openPanel('qr');try{await renderQR($('#spQR'),pairCode())}catch(e){spErr('The pairing code couldn’t be drawn. Reload the app and try again.')}}
+async function spConnect(btn){
+  spErr('');busy(btn,'Checking…');
+  try{const cfg=await testSupabase($('#spUrl').value,$('#spKey').value);await createPairing(cfg);await showPairQR()}
+  catch(e){unbusy(btn);spErr(SETUP_ERR[e&&e.code]||SYNC_ERR[e&&e.code]||'Couldn’t connect'+(e&&e.status?' (error '+e.status+')':'')+'.')}
+}
+async function startScan(){
+  openPanel('scan');
+  try{
+    await loadScript('jsqr.min.js','jsQR');
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NotSupportedError'};
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  }catch(e){
+    if(spState!=='scan')return;
+    spErr(e&&e.name==='NotAllowedError'?'Camera access was blocked. Allow the camera for Case Log, or paste the code instead.':e&&e.name==='NotFoundError'?'No camera was found. Paste the code instead.':'The camera couldn’t start. Paste the code instead.');
+    return;
+  }
+  if(spState!=='scan'){stopScan();return}
+  const v=$('#spVideo');v.srcObject=scanStream;try{await v.play()}catch(e){}
+  const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{
+    if(spState!=='scan'||!scanStream)return;
+    if(v.readyState>=2&&v.videoWidth){
+      const k=Math.min(1,800/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);
+      g.drawImage(v,0,0,cv.width,cv.height);
+      const d=g.getImageData(0,0,cv.width,cv.height),r=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'dontInvert'});
+      if(r&&r.data&&r.data.indexOf('"caselog"')>=0){onPairCode(r.data);return}
+    }
+    scanTimer=setTimeout(tick,180);
+  };
+  tick();
+}
+function stopScan(){clearTimeout(scanTimer);if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}const v=document.getElementById('spVideo');if(v)v.srcObject=null}
+async function onPairCode(text){
+  stopScan();openPanel('paste');$('#spPaste').value=text;const b=$('#spOk');busy(b,'Pairing…');
+  try{await joinPairing(text);closePanel();toast(`Paired with your ${peerName()}. Your cases will now sync.`)}
+  catch(e){unbusy(b);spErr(SETUP_ERR[e&&e.code]||SYNC_ERR[e&&e.code]||'Pairing failed.')}
+}
+async function copySetupSql(){
+  const sql=$('#setupSql').textContent.trim()+'\n';
+  try{await navigator.clipboard.writeText(sql);toast('Setup script copied. Paste it into Supabase’s SQL Editor and press Run.')}
+  catch(e){const ta=document.createElement('textarea');ta.value=sql;ta.rows=8;ta.readOnly=true;$('#spBody').append(ta);ta.focus();ta.select();toast('Copy all the text in the box below.')}
+}
+function spAction(a,btn){
+  if(a==='close')closePanel();
+  else if(a==='copysql')copySetupSql();
+  else if(a==='connect')spConnect(btn);
+  else if(a==='paste'){stopScan();openPanel('paste')}
+  else if(a==='join')onPairCode($('#spPaste').value);
+}
+$('#syncSetup').onclick=()=>openPanel('setup');
+$('#syncJoin').onclick=()=>startScan();
+$('#syncNowBtn').onclick=()=>syncNow();
+$('#syncShowQR').onclick=()=>showPairQR();
+$('#syncOff').onclick=e=>arm(e.currentTarget,'Tap again to turn off',unpair);
+window.addEventListener('online',()=>scheduleSync(500));
+setInterval(()=>{if(sync&&document.visibilityState==='visible')syncNow();else paintSync()},15000);
+
+/* small helpers */
+function arm(b,label,fn){
+  if(b.dataset.armed){unarm(b);fn();return}
+  b.dataset.label=b.textContent;b.dataset.armed='1';b.classList.add('armed');b.textContent=label;
+  clearTimeout(b._t);b._t=setTimeout(()=>unarm(b),4000);
+}
+function unarm(b){if(!b||!b.dataset.armed)return;clearTimeout(b._t);delete b.dataset.armed;b.classList.remove('armed');b.textContent=b.dataset.label}
+function toast(msg,act,ms){
+  const el=$('#toast');el.innerHTML='';
+  const s=document.createElement('span');s.textContent=msg;el.append(s);
+  if(act){const b=document.createElement('button');b.type='button';b.className='linkbtn';b.style.color='inherit';b.textContent=act.label;b.onclick=()=>{el.hidden=true;act.fn()};el.append(b)}
+  el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},ms||(act?8000:4500));
+}
+function note(msg){const n=$('#note');n.textContent=msg;n.hidden=false}
+function filmSVG(){
+  const ring=(rx,ry,a,f,ph)=>{let d='';for(let i=0;i<=200;i++){const t=i/200*Math.PI*2,k=1+a*Math.sin(t*f+ph)+a*.4*Math.sin(t*f*2.7+ph*1.7);d+=(i?'L':'M')+(120+rx*k*Math.cos(t)).toFixed(1)+' '+(134+ry*k*Math.sin(t)).toFixed(1)}return d+'Z'};
+  return`<svg viewBox="0 0 240 268" role="img" aria-label="Axial brain scan on a film, with a lesion circled in red"><rect width="240" height="268" rx="14" fill="#0a0c0d"/><ellipse cx="120" cy="134" rx="80" ry="100" fill="#2a3135"/><ellipse cx="120" cy="134" rx="75" ry="95" fill="#11161a" stroke="#eef3f5" stroke-width="7"/><path d="${ring(66,86,.028,17,0)}" fill="#6e7c83"/><path d="${ring(50,69,.05,11,1.2)}" fill="#a3b0b6"/><path d="M120 46V222" stroke="#11161a" stroke-width="3"/><path d="M113 104c-15 6-19 31-7 54 2-17 5-32 11-45zM127 104c15 6 19 31 7 54-2-17-5-32-11-45z" fill="#14191d"/><circle cx="88" cy="90" r="11" fill="#dfe6e9"/><circle cx="88" cy="90" r="5.5" fill="#56646b"/><ellipse cx="88" cy="90" rx="22" ry="18" fill="none" stroke="#e5483c" stroke-width="3" transform="rotate(-18 88 90)"/><text x="16" y="30" fill="#9aa7ac" font-size="14" font-weight="600">AX</text><text x="14" y="139" fill="#9aa7ac" font-size="14" font-weight="600">R</text><text x="216" y="139" fill="#9aa7ac" font-size="14" font-weight="600">L</text></svg>`;
+}
+
+/* events */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;const ds=t.dataset;
+  if(ds.mic!==undefined){micClick(document.getElementById(ds.mic));return}
+  if(ds.kind){const box=t.closest('[data-films]');if(box){kindPick[box.dataset.films]=ds.kind;for(const b of t.parentElement.children)b.setAttribute('aria-pressed',String(b===t))}return}
+  if(ds.view!==undefined){openViewer(ds.view,+ds.i);return}
+  if(ds.delfu){arm(t,'Tap again to remove',()=>delFU(ds.delfu));return}
+  if(ds.open){openCase(ds.open);return}
+  if(ds.new!==undefined){openCase(null);return}
+  if(ds.lang){setLang(ds.lang);return}
+  if(ds.backup!==undefined){startBackup(t);return}
+  if(ds.sp){spAction(ds.sp,t);return}
+  if(t.id==='vPdf'&&viewer&&viewer.file){saveFile(viewer.file,true);return}
+});
+$('#sheet').addEventListener('input',e=>{
+  const el=e.target,k=el.dataset&&el.dataset.k;if(!cur||!k)return;
+  if(el.dataset.fu){const f=cur.followups.find(x=>x.fid===el.dataset.fu);if(!f)return;f[k]=el.value;if(k==='date')paintPods()}
+  else{cur[k]=el.value;if(k==='name')$('#ttl').textContent=el.value.trim()||'New case';if(k==='opDate')paintPods()}
+  if(el.tagName==='TEXTAREA')grow(el);
+  markDirty(cur);
+});
+document.addEventListener('change',e=>{
+  const el=e.target;if(!el.matches)return;
+  if(el.matches('input[type=file][data-add]')){const files=[...el.files],sc=el.dataset.add;el.value='';if(files.length&&cur)addFiles(cur,sc,files,kindPick[sc]||(sc==='main'?'MRI':'CT'));return}
+  if(el.id==='restoreIn'){const f=el.files&&el.files[0];el.value='';if(f)onRestoreFile(f)}
+});
+document.addEventListener('keydown',e=>{
+  if(!$('#dlg').hidden&&e.key==='Escape'){closeDlg();return}
+  if(!$('#sp').hidden&&e.key==='Escape'){closePanel();return}
+  if(viewer){if(e.key==='Escape'){e.preventDefault();closeViewer();return}if(e.target.id!=='vNote'){if(e.key==='ArrowLeft')vNav(-1);if(e.key==='ArrowRight')vNav(1)}return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&cur){e.preventDefault();flushAll()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll();else scheduleSync(400)});
+window.addEventListener('pagehide',()=>{flushAll()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;paintBanners()});
+window.addEventListener('appinstalled',()=>{installEvt=null;paintBanners()});
+$('#installBtn').onclick=()=>{if(!installEvt)return;const ev=installEvt;installEvt=null;ev.prompt();(ev.userChoice||Promise.resolve()).finally(paintBanners)};
+$('#installLater').onclick=()=>{installHidden=true;paintBanners()};
+$('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
+$('#fSenior').addEventListener('change',e=>{seniorF=e.target.value;renderList()});
+$('#back').onclick=closeCase;
+$('#addFU').onclick=addFU;
+$('#exportCSV').onclick=exportCSV;
+$('#report').onclick=e=>caseReport(e.currentTarget);
+$('#delCase').onclick=e=>arm(e.currentTarget,cur&&cases.has(cur.id)?'Tap again to delete':'Tap again to discard',deleteCase);
+$('#status').onclick=()=>{if(cur&&M(cur).err)flushAll()};
+$('#voiceRetry').onclick=()=>{dictOff=false;LS.del('ncl.dictOff');paintMics()};
+$('#dlgOk').onclick=()=>{const fn=dlgFn;closeDlg();if(fn)fn()};
+$('#dlgNo').onclick=closeDlg;
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+$('#vClose').onclick=closeViewer;
+$('#vPrev').onclick=()=>vNav(-1);
+$('#vNext').onclick=()=>vNav(1);
+$('#vDel').onclick=e=>arm(e.currentTarget,'Tap again to remove',vRemove);
+$('#vKind').onchange=()=>{const im=vImg();if(im){im.kind=$('#vKind').value;markDirty(viewer.c);if(viewer.c===cur)renderFilms(viewer.scope)}};
+$('#vNote').oninput=()=>{const im=vImg();if(im){im.note=$('#vNote').value;markDirty(viewer.c)}};
+$('#vStage').addEventListener('click',e=>{if(e.target.tagName==='IMG')$('#vStage').classList.toggle('z')});
+let tx0=null;
+$('#vStage').addEventListener('touchstart',e=>{tx0=e.touches.length===1&&!$('#vStage').classList.contains('z')?e.touches[0].clientX:null},{passive:true});
+$('#vStage').addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50)vNav(dx<0?1:-1)});
+
+/* start */
+async function boot(){
+  $$('[data-film]').forEach(el=>{el.innerHTML=filmSVG()});
+  dict=makeDict();if(dict)wireDict();
+  renderList();renderStats();renderSheet();paintBanners();paintMics();
+  try{
+    idb=await openDB();
+    for(const o of await getAll('cases'))if(o&&typeof o.id==='string')cases.set(o.id,norm(o));
+  }catch(e){
+    note('This browser can’t save cases here. If this is a private window, open Case Log normally. ('+((e&&(e.name||e.message))||'storage error')+')');
+    $$('[data-new]').forEach(b=>{b.disabled=true});
+  }
+  loaded=true;renderList();renderStats();paintBanners();paintData();
+  if(idb)await loadSync();
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+boot();
+})();
+</script>
+</body>
+</html>

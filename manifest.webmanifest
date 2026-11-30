@@ -1,0 +1,16 @@
+{
+  "name": "Neurosurgery Case Log",
+  "short_name": "Case Log",
+  "description": "Neurosurgery case log. Patient records stay on this device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a5c53",
+  "theme_color": "#0a5c53",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

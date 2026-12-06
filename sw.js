@@ -1,8 +1,9 @@
 // Case Log offline support: keeps the app's own files on the device.
 // Patient records are never cached here; they live in the app's IndexedDB.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'case-log-' + VERSION;
 const SHELL = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './jsqr.min.js', './qrcode.min.js'];
+const OFFLINE = () => new Response('Case Log is offline and has not been opened online yet.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,16 +24,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
-    // Open instantly from the cache, then refresh the cached copy in the background.
+    // Newest version when online (checked with the server every time), saved copy when offline or slow.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
+      const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+        .then((res) => { if (res && res.ok) cache.put('./', res.clone()); return res; });
+      event.waitUntil(net.catch(() => null));
+      try {
+        const res = await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 4000))]);
+        if (res && res.ok) return res;
+      } catch (e) { /* offline or slow: use the saved copy */ }
       const cached = await cache.match('./');
-      const network = fetch(req)
-        .then((res) => { if (res && res.ok) cache.put('./', res.clone()); return res; })
-        .catch(() => null);
-      if (cached) { event.waitUntil(network); return cached; }
-      const res = await network;
-      return res || new Response('Case Log is offline and has not been opened online yet.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      if (cached) return cached;
+      return net.catch(OFFLINE);
     })());
     return;
   }

@@ -290,6 +290,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-o
 <button type="button" class="btn sm" id="exportCSV">Export CSV</button>
 </div>
 <p class="small">Deleting the app from your Home Screen also deletes its cases. Keep a recent backup in iCloud Drive or another safe place.</p>
+<p class="small" id="appVer"></p>
 <input type="file" id="restoreIn" class="vh" accept=".zip,application/zip,application/x-zip-compressed">
 </section>
 </section>
@@ -489,6 +490,7 @@ notify pgrst, 'reload schema';
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const APP_VERSION='2026.12.06-2';
 const KINDS=['MRI','CT','X-ray','Other'];
 const COURSES=[['','Not set'],['Improved','Improved'],['Stable','Stable'],['Worse','Worse']];
 const KEYS=['name','age','sex','mrn','senior','history','findings','imaging','diagnosis','operation','opDate'];
@@ -613,8 +615,9 @@ async function makeThumb(blob){
 function videoThumb(blob){
   return new Promise((res,rej)=>{
     const u=URL.createObjectURL(blob),v=document.createElement('video');let done=false,to=0,kick=0;
-    const finish=(r,err)=>{if(done)return;done=true;clearTimeout(to);clearTimeout(kick);try{v.pause();v.removeAttribute('src');v.load()}catch(e){}URL.revokeObjectURL(u);if(err)rej(err);else res(r)};
-    to=setTimeout(()=>finish(null,new Error('timeout')),12000);
+    const finish=(r,err)=>{if(done)return;done=true;clearTimeout(to);clearTimeout(kick);try{v.pause();v.removeAttribute('src');v.load();v.remove()}catch(e){}URL.revokeObjectURL(u);if(err)rej(err);else res(r)};
+    to=setTimeout(()=>finish(null,new Error('timeout')),7000);
+    v.style.cssText='position:fixed;left:-20px;top:-20px;width:4px;height:4px;opacity:0;pointer-events:none';document.body.appendChild(v);
     v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');v.setAttribute('muted','');
     v.onerror=()=>finish(null,new Error('video'));
     v.onloadedmetadata=()=>{const d=isFinite(v.duration)?v.duration:0;try{v.currentTime=Math.min(1,d/3||0.1)}catch(e){}};
@@ -681,7 +684,15 @@ async function prep(f){
   const buf=await main.arrayBuffer();
   return{data:buf,size:buf.byteLength,type:'image/jpeg',thumb:th?await th.arrayBuffer():null};
 }
-const UPMSG={too_large:'That file is too large.',video_large:'Videos over 1 GB can’t be added. Trim it in Photos first, then add it again.',unsupported_type:'That file type isn’t supported. Use a photo, a video, JPG, PNG or PDF.',decode:'Couldn’t read that image. Save it as JPG or PNG and try again.',QuotaExceededError:'This device is out of storage. Free some space and try again.'};
+const UPMSG={too_large:'That file is too large.',video_large:'Videos over 1 GB can’t be added. Trim it in Photos first, then add it again.',video_store:'This phone couldn’t store a video this large. Trim it in Photos to under 400 MB, then add it again.',unsupported_type:'That file type isn’t supported. Use a photo, a video, JPG, PNG or PDF.',decode:'Couldn’t read that image. Save it as JPG or PNG and try again.',QuotaExceededError:'This device is out of storage. Free some space and try again.'};
+async function putMedia(rec){
+  try{await putOne('images',rec)}
+  catch(e){
+    if(!(rec.data instanceof Blob)||(e&&e.name==='QuotaExceededError'))throw e;
+    if(rec.data.size>400*1048576)throw{code:'video_store'};
+    rec.data=await rec.data.arrayBuffer();await putOne('images',rec);
+  }
+}
 async function addFiles(c,scope,files,kind){
   if(!idb){toast('Storage isn’t available.');return}
   const m=M(c);m.pending[scope]=(m.pending[scope]||0)+files.length;
@@ -689,11 +700,11 @@ async function addFiles(c,scope,files,kind){
   for(const f of files){
     try{
       const p=await prep(f),id=rid('i');
-      await putOne('images',{id,type:p.type,data:p.data,thumb:p.thumb,size:p.size,at:Date.now()});
+      await putMedia({id,type:p.type,data:p.data,thumb:p.thumb,size:p.size,at:Date.now()});
       const list=imgList(c,scope);
       if(list&&!m.deleted){list.push({id,kind,note:'',type:p.type,at:Date.now(),...(p.dur>0?{dur:Math.round(p.dur)}:{})});markDirty(c)}else delMany('images',[id]).catch(()=>{});
       if(isVid(p.type)&&p.size>150*1048576)toast(`This video is ${mb(p.size)}. Large videos take a long time to sync, so trim it in Photos first when you can.`,null,8000);
-    }catch(e){toast(UPMSG[e&&(e.code||e.name)]||'Couldn’t add that file. Try again.')}
+    }catch(e){const why=e&&(e.code||e.name);toast(UPMSG[why]||('Couldn’t add that file'+(why?' ('+why+(e.message?': '+String(e.message).slice(0,80):'')+')':'')+'. Try again.'),null,9000)}
     finally{m.pending[scope]--;if(c===cur){renderFilms(scope);paintStatus()}}
   }
 }
@@ -766,6 +777,7 @@ async function paintData(){
   let s=`${plural(cases.size,'case')} stored only on this device. `+(last?'Last backup '+ago(last)+'.':'Not backed up yet.');
   try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e&&e.usage)s+=` Using ${mb(e.usage)}.`}}catch(e){}
   $('#dataInfo').textContent=s;
+  $('#appVer').textContent='App version '+APP_VERSION;
 }
 
 /* the case sheet */
@@ -1125,7 +1137,7 @@ async function applyRestore(z,list,imgs){
       let data,thumb=null;
       if(isVid(ty)){data=new Blob([raw],{type:ty});try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}}
       else data=await raw.arrayBuffer();
-      await putOne('images',{id,type:ty,data,thumb,size:raw.size,at:Date.now()});
+      await putMedia({id,type:ty,data,thumb,size:raw.size,at:Date.now()});
     }
     for(const c of list){await putOne('cases',JSON.parse(JSON.stringify(c)));cases.set(c.id,c);if(cur&&cur.id===c.id)cur=c}
     toast(`Restored ${plural(list.length,'case')}.`+(missing?` ${plural(missing,'image')} were not in the backup.`:''));
@@ -1243,7 +1255,7 @@ async function applyMsg(h,bin){
   if(h.t==='img'&&okId(h.id)){
     if(!(await hasOne('images',h.id))){
       const ty=String(h.type||'image/jpeg');
-      if(isVid(ty)){const data=new Blob([bin],{type:ty});let thumb=null;try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}await putOne('images',{id:h.id,type:ty,data,thumb,size:data.size,at:Date.now()})}
+      if(isVid(ty)){const data=new Blob([bin],{type:ty});let thumb=null;try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}await putMedia({id:h.id,type:ty,data,thumb,size:data.size,at:Date.now()})}
       else await putOne('images',{id:h.id,type:ty,data:bin.buffer,thumb:null,size:bin.byteLength,at:Date.now()});
       gotImgs.add(h.id);
     }
@@ -1255,14 +1267,14 @@ async function applyMsg(h,bin){
     const n=Math.floor(+h.n||0),i=Math.floor(+h.i),pre='p:'+h.id+':';
     if(!(n>0&&n<100000&&i>=0&&i<n))return false;
     if(await hasOne('images',h.id)){if(!knownImg.has(h.id)){knownImg.add(h.id);await putSync({k:'i:'+h.id})}return false}
-    await putSync({k:pre+String(i).padStart(6,'0'),data:new Blob([bin])});
+    const pk=pre+String(i).padStart(6,'0');try{await putSync({k:pk,data:new Blob([bin])})}catch(e){await putSync({k:pk,data:bin.buffer})}
     const keys=await rq(idb.transaction('sync','readonly').objectStore('sync').getAllKeys(IDBKeyRange.bound(pre,pre+'￿')));
     if(keys.length>=n){
       const ty=String(h.type||'video/mp4'),parts=[];
       for(const k of keys.sort()){const r=await getOne('sync',k);if(r&&r.data)parts.push(r.data)}
       const data=new Blob(parts,{type:ty});let thumb=null;
       if(isVid(ty)){try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}}
-      await putOne('images',{id:h.id,type:ty,data,thumb,size:data.size,at:Date.now()});
+      await putMedia({id:h.id,type:ty,data,thumb,size:data.size,at:Date.now()});
       await delMany('sync',keys);gotImgs.add(h.id);
       if(!knownImg.has(h.id)){knownImg.add(h.id);await putSync({k:'i:'+h.id})}
     }

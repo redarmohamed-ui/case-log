@@ -151,6 +151,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-o
 .tile .n{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 5px;font-size:13px;line-height:1.3;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(transparent,rgba(0,0,0,.88))}
 .tile.up{display:grid;place-items:center;font-size:13px;color:var(--film-mute);cursor:progress;border-style:dashed}
 .tile.doc{display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--film-mute);cursor:pointer}
+.tile .play{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.tile .play svg{width:40px;height:40px}
+.tile .dur{position:absolute;right:6px;top:6px;font-size:13px;font-weight:600;line-height:1.3;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.72);font-variant-numeric:tabular-nums}
+.tile.nothumb img{visibility:hidden}
+.vstage video{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;background:#000}
 .tile.broken img{visibility:hidden}
 .tile.broken::after{content:"Not on this device";position:absolute;inset:0;display:grid;place-items:center;padding:6px;text-align:center;font-size:13px;color:var(--film-mute)}
 .fnote{margin:10px 2px 2px;font-size:14px;color:var(--film-mute)}
@@ -220,6 +225,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-o
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-vid" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.5l5.5-3v9l-5.5-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -509,9 +515,13 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
 const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999');
 const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<=0?'today':d===1?'yesterday':d+' days ago'};
-const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','application/pdf':'pdf'};
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','application/pdf':'pdf','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','video/3gpp':'3gp'};
 const extOf=t=>EXT[t]||'bin';
-const typeOfExt=e=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',pdf:'application/pdf'})[String(e).toLowerCase()]||'application/octet-stream';
+const typeOfExt=e=>({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',pdf:'application/pdf',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp'})[String(e).toLowerCase()]||'application/octet-stream';
+const isVid=t=>/^video\//.test(t||'');
+const asBlob=(d,t)=>new Blob([d],{type:t||''});
+const fmtDur=s=>{s=Math.round(+s||0);return Math.floor(s/60)+':'+pad(s%60)};
+const okId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(s);
 const fileSafe=s=>String(s).replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'-').slice(0,60);
 
 function podLabel(op,d){
@@ -525,7 +535,7 @@ function podLabel(op,d){
   return Math.round(n/36.525)/10+' years post-op';
 }
 function blank(){return{v:1,name:'',age:'',sex:'',mrn:'',date:today(),senior:'',history:'',findings:'',imaging:'',diagnosis:'',operation:'',opDate:'',images:[],followups:[],createdAt:Date.now(),updatedAt:0}}
-function cleanImgs(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x.id)).map(x=>({id:x.id,kind:KINDS.includes(x.kind)?x.kind:'Other',note:String(x.note||''),type:String(x.type||''),at:+x.at||0})):[]}
+function cleanImgs(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x.id)).map(x=>({id:x.id,kind:KINDS.includes(x.kind)?x.kind:'Other',note:String(x.note||''),type:String(x.type||''),at:+x.at||0,...(+x.dur>0?{dur:Math.round(+x.dur)}:{})})):[]}
 function norm(o){
   const d=Object.assign(blank(),o);
   for(const k of KEYS)d[k]=typeof d[k]==='string'?d[k]:String(d[k]??'');
@@ -537,6 +547,7 @@ function norm(o){
 const isBlank=d=>!KEYS.some(k=>String(d[k]||'').trim())&&!d.images.length&&!d.followups.length;
 const allIds=d=>[...d.images.map(x=>x.id),...d.followups.flatMap(f=>f.images.map(x=>x.id))];
 const nImgs=d=>d.images.length+d.followups.reduce((a,f)=>a+f.images.length,0);
+const nVids=d=>[...d.images,...d.followups.flatMap(f=>f.images)].filter(im=>isVid(im.type)).length;
 const sorted=()=>[...cases.values()].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.createdAt||0)-(x.createdAt||0));
 const listShown=()=>!document.body.classList.contains('editing')||matchMedia('(min-width:1000px)').matches;
 
@@ -598,12 +609,39 @@ async function makeThumb(blob){
   const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);g.drawImage(bmp,0,0,cv.width,cv.height);if(bmp.close)bmp.close();
   const b=await toJpeg(cv,.8);return b?b.arrayBuffer():null;
 }
+/* a still frame and the length of a video, for its tile */
+function videoThumb(blob){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(blob),v=document.createElement('video');let done=false,to=0,kick=0;
+    const finish=(r,err)=>{if(done)return;done=true;clearTimeout(to);clearTimeout(kick);try{v.pause();v.removeAttribute('src');v.load()}catch(e){}URL.revokeObjectURL(u);if(err)rej(err);else res(r)};
+    to=setTimeout(()=>finish(null,new Error('timeout')),12000);
+    v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');v.setAttribute('muted','');
+    v.onerror=()=>finish(null,new Error('video'));
+    v.onloadedmetadata=()=>{const d=isFinite(v.duration)?v.duration:0;try{v.currentTime=Math.min(1,d/3||0.1)}catch(e){}};
+    v.onseeked=async()=>{
+      try{
+        const w=v.videoWidth,h=v.videoHeight,dur=isFinite(v.duration)?v.duration:0;
+        if(!w||!h){finish({thumb:null,dur});return}
+        const k=Math.min(1,360/Math.max(w,h)),cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
+        cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+        const b=await toJpeg(cv,.8);finish({thumb:b?await b.arrayBuffer():null,dur});
+      }catch(e){finish(null,e)}
+    };
+    v.src=u;try{v.load()}catch(e){}
+    kick=setTimeout(()=>{if(!done&&v.readyState<1)v.play().then(()=>v.pause()).catch(()=>{})},1500);
+  });
+}
 async function thumbURL(id){
   if(urls.has('t'+id))return urls.get('t'+id);
   const rec=await getOne('images',id);if(!rec)return null;
   let buf=rec.thumb,type='image/jpeg';
-  if(!buf){
-    try{const t=await makeThumb(new Blob([rec.data],{type:rec.type}));if(t){buf=t;rec.thumb=t;putOne('images',rec).catch(()=>{})}}catch(e){}
+  if(!buf&&isVid(rec.type)){
+    const v=await videoThumb(asBlob(rec.data,rec.type)).catch(()=>null);
+    if(!v||!v.thumb)return'';
+    buf=v.thumb;
+  }else if(!buf){
+    try{const t=await makeThumb(asBlob(rec.data,rec.type));if(t){buf=t;rec.thumb=t;putOne('images',rec).catch(()=>{})}}catch(e){}
     if(!buf){buf=rec.data;type=rec.type}
   }
   const u=URL.createObjectURL(new Blob([buf],{type}));urls.set('t'+id,u);return u;
@@ -611,17 +649,23 @@ async function thumbURL(id){
 async function fullURL(id){
   if(urls.has('f'+id))return urls.get('f'+id);
   const rec=await getOne('images',id);if(!rec)return null;
-  const u=URL.createObjectURL(new Blob([rec.data],{type:rec.type}));urls.set('f'+id,u);return u;
+  const u=URL.createObjectURL(asBlob(rec.data,rec.type));urls.set('f'+id,u);return u;
 }
 function hydrate(root){
   for(const img of $$('img[data-img]',root)){
     const tile=img.closest('.tile');
-    thumbURL(img.dataset.img).then(u=>{if(u)img.src=u;else if(tile)tile.classList.add('broken')}).catch(()=>{if(tile)tile.classList.add('broken')});
+    thumbURL(img.dataset.img).then(u=>{if(u)img.src=u;else if(tile)tile.classList.add(u===''?'nothumb':'broken')}).catch(()=>{if(tile)tile.classList.add('broken')});
   }
 }
 async function prep(f){
-  const t=(f.type||'').toLowerCase();
-  if(t==='application/pdf'||/\.pdf$/i.test(f.name||'')){if(f.size>40*1048576)throw{code:'too_large'};return{buf:await f.arrayBuffer(),type:'application/pdf',thumb:null}}
+  const t=(f.type||'').toLowerCase(),nm=f.name||'';
+  if(t==='application/pdf'||/\.pdf$/i.test(nm)){if(f.size>40*1048576)throw{code:'too_large'};const buf=await f.arrayBuffer();return{data:buf,size:buf.byteLength,type:'application/pdf',thumb:null}}
+  const vt=t.startsWith('video/')?(t==='video/x-m4v'?'video/mp4':t):/\.(mp4|m4v)$/i.test(nm)?'video/mp4':/\.mov$/i.test(nm)?'video/quicktime':/\.webm$/i.test(nm)?'video/webm':/\.3gp$/i.test(nm)?'video/3gpp':'';
+  if(vt){
+    if(f.size>1024*1048576)throw{code:'video_large'};
+    const data=new Blob([f],{type:vt});let v=null;try{v=await videoThumb(data)}catch(e){}
+    return{data,size:data.size,type:vt,thumb:v&&v.thumb||null,dur:v&&v.dur||0};
+  }
   if(t&&!t.startsWith('image/'))throw{code:'unsupported_type'};
   let bmp;try{bmp=await createImageBitmap(f)}catch(e){throw{code:'decode'}}
   const w=bmp.width,h=bmp.height,m=Math.max(w,h);
@@ -632,11 +676,12 @@ async function prep(f){
   const k2=Math.min(1,360/Math.max(cv.width,cv.height)),tc=document.createElement('canvas');
   tc.width=Math.max(1,Math.round(cv.width*k2));tc.height=Math.max(1,Math.round(cv.height*k2));tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);
   const th=await toJpeg(tc,.8);
-  if(keep)return{buf:await f.arrayBuffer(),type:t,thumb:th?await th.arrayBuffer():null};
+  if(keep){const buf=await f.arrayBuffer();return{data:buf,size:buf.byteLength,type:t,thumb:th?await th.arrayBuffer():null}}
   const main=await toJpeg(cv,.86);if(!main)throw{code:'decode'};
-  return{buf:await main.arrayBuffer(),type:'image/jpeg',thumb:th?await th.arrayBuffer():null};
+  const buf=await main.arrayBuffer();
+  return{data:buf,size:buf.byteLength,type:'image/jpeg',thumb:th?await th.arrayBuffer():null};
 }
-const UPMSG={too_large:'That file is too large.',unsupported_type:'That file type isn’t supported. Use a photo, JPG, PNG or PDF.',decode:'Couldn’t read that image. Save it as JPG or PNG and try again.',QuotaExceededError:'This device is out of storage. Free some space and try again.'};
+const UPMSG={too_large:'That file is too large.',video_large:'Videos over 1 GB can’t be added. Trim it in Photos first, then add it again.',unsupported_type:'That file type isn’t supported. Use a photo, a video, JPG, PNG or PDF.',decode:'Couldn’t read that image. Save it as JPG or PNG and try again.',QuotaExceededError:'This device is out of storage. Free some space and try again.'};
 async function addFiles(c,scope,files,kind){
   if(!idb){toast('Storage isn’t available.');return}
   const m=M(c);m.pending[scope]=(m.pending[scope]||0)+files.length;
@@ -644,9 +689,10 @@ async function addFiles(c,scope,files,kind){
   for(const f of files){
     try{
       const p=await prep(f),id=rid('i');
-      await putOne('images',{id,type:p.type,data:p.buf,thumb:p.thumb,size:p.buf.byteLength,at:Date.now()});
+      await putOne('images',{id,type:p.type,data:p.data,thumb:p.thumb,size:p.size,at:Date.now()});
       const list=imgList(c,scope);
-      if(list&&!m.deleted){list.push({id,kind,note:'',type:p.type,at:Date.now()});markDirty(c)}else delMany('images',[id]).catch(()=>{});
+      if(list&&!m.deleted){list.push({id,kind,note:'',type:p.type,at:Date.now(),...(p.dur>0?{dur:Math.round(p.dur)}:{})});markDirty(c)}else delMany('images',[id]).catch(()=>{});
+      if(isVid(p.type)&&p.size>150*1048576)toast(`This video is ${mb(p.size)}. Large videos take a long time to sync, so trim it in Photos first when you can.`,null,8000);
     }catch(e){toast(UPMSG[e&&(e.code||e.name)]||'Couldn’t add that file. Try again.')}
     finally{m.pending[scope]--;if(c===cur){renderFilms(scope);paintStatus()}}
   }
@@ -654,7 +700,7 @@ async function addFiles(c,scope,files,kind){
 function imgList(c,scope){if(scope==='main')return c.images;const f=c.followups.find(x=>x.fid===scope);return f?f.images:null}
 function filmsHTML(scope,title){
   const pick=kindPick[scope]||(scope==='main'?'MRI':'CT');
-  return`<div class="films" data-films="${esc(scope)}"><div class="fbar"><span class="ft">${esc(title)}</span><div class="fadd"><div class="seg" role="group" aria-label="Type of image to add">${KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="${k===pick}">${k}</button>`).join('')}</div><label class="btn sm cam"><input class="vh" type="file" accept="image/*" capture="environment" data-add="${esc(scope)}"><svg><use href="#i-cam"/></svg>Photo</label><label class="btn sm"><input class="vh" type="file" accept="image/*,application/pdf" multiple data-add="${esc(scope)}"><svg><use href="#i-plus"/></svg>Add files</label></div></div><div class="tiles"></div><p class="fnote" hidden></p></div>`;
+  return`<div class="films" data-films="${esc(scope)}"><div class="fbar"><span class="ft">${esc(title)}</span><div class="fadd"><div class="seg" role="group" aria-label="Type of image to add">${KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="${k===pick}">${k}</button>`).join('')}</div><label class="btn sm cam"><input class="vh" type="file" accept="image/*" capture="environment" data-add="${esc(scope)}"><svg><use href="#i-cam"/></svg>Photo</label><label class="btn sm cam"><input class="vh" type="file" accept="video/*" capture="environment" data-add="${esc(scope)}"><svg><use href="#i-vid"/></svg>Video</label><label class="btn sm"><input class="vh" type="file" accept="image/*,video/*,application/pdf" multiple data-add="${esc(scope)}"><svg><use href="#i-plus"/></svg>Add files</label></div></div><div class="tiles"></div><p class="fnote" hidden></p></div>`;
 }
 function renderFilms(scope){
   if(!cur)return;
@@ -662,10 +708,10 @@ function renderFilms(scope){
   const list=imgList(cur,scope)||[],pend=M(cur).pending[scope]||0,tiles=box.querySelector('.tiles');
   tiles.innerHTML=list.map((im,i)=>im.type==='application/pdf'
     ?`<button type="button" class="tile doc" data-view="${esc(scope)}" data-i="${i}" aria-label="Open PDF ${i+1}"><span class="k">${esc(im.kind)}</span>PDF${im.note?`<span class="n" dir="auto">${esc(im.note)}</span>`:''}</button>`
-    :`<button type="button" class="tile" data-view="${esc(scope)}" data-i="${i}" aria-label="Open ${esc(im.kind)} image ${i+1}"><img data-img="${esc(im.id)}" alt="" decoding="async"><span class="k">${esc(im.kind)}</span>${im.note?`<span class="n" dir="auto">${esc(im.note)}</span>`:''}</button>`).join('')+'<div class="tile up">Adding…</div>'.repeat(pend);
+    :`<button type="button" class="tile${isVid(im.type)?' vid':''}" data-view="${esc(scope)}" data-i="${i}" aria-label="Open ${esc(im.kind)} ${isVid(im.type)?'video':'image'} ${i+1}"><img data-img="${esc(im.id)}" alt="" decoding="async"><span class="k">${esc(im.kind)}</span>${isVid(im.type)?`<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.55)" stroke="#fff" stroke-width="1"/><path d="M10 7.8l6.2 4.2-6.2 4.2z" fill="#fff"/></svg></span>${im.dur?`<span class="dur">${fmtDur(im.dur)}</span>`:''}`:''}${im.note?`<span class="n" dir="auto">${esc(im.note)}</span>`:''}</button>`).join('')+'<div class="tile up">Adding…</div>'.repeat(pend);
   hydrate(tiles);
   const n=box.querySelector('.fnote');
-  n.textContent=(list.length||pend)?'':scope==='main'?'No images yet. Photograph the films or the PACS screen, or add files from your gallery.':'No images for this visit yet.';
+  n.textContent=(list.length||pend)?'':scope==='main'?'No images yet. Take a photo or a video of the scan, for example scrolling through it on the PACS screen, or add files from your gallery.':'No images or videos for this visit yet.';
   n.hidden=!n.textContent;
 }
 
@@ -688,7 +734,7 @@ function renderList(){
   for(const d of items){
     const m=monthOf(d.date);if(m!==mo){h+=`<h3 class="mon">${esc(m)}</h3>`;mo=m}
     const ag=d.age.trim(),as=[ag&&(/^\d+(\.\d+)?$/.test(ag)?ag+' y':ag),d.sex.toLowerCase()].filter(Boolean).join(', '),n=nImgs(d),on=cur&&cur.id===d.id,dx=d.diagnosis.trim();
-    h+=`<button type="button" class="case" data-open="${esc(d.id)}"${on?' aria-current="true"':''}><span class="l1"><span class="nm" dir="auto">${esc(d.name.trim()||'Unnamed patient')}</span>${as?`<span class="as">${esc(as)}</span>`:''}<span class="dt">${esc(fmtD(d.date))}</span></span><span class="l2${dx?'':' none'}" dir="auto">${esc(dx||'No diagnosis yet')}</span><span class="l3">${d.senior.trim()?`<span>Senior <b dir="auto">${esc(d.senior.trim())}</b></span>`:''}<span>${plural(n,'image')}</span><span>${plural(d.followups.length,'follow-up')}</span></span></button>`;
+    h+=`<button type="button" class="case" data-open="${esc(d.id)}"${on?' aria-current="true"':''}><span class="l1"><span class="nm" dir="auto">${esc(d.name.trim()||'Unnamed patient')}</span>${as?`<span class="as">${esc(as)}</span>`:''}<span class="dt">${esc(fmtD(d.date))}</span></span><span class="l2${dx?'':' none'}" dir="auto">${esc(dx||'No diagnosis yet')}</span><span class="l3">${d.senior.trim()?`<span>Senior <b dir="auto">${esc(d.senior.trim())}</b></span>`:''}<span>${[(n-nVids(d))||!nVids(d)?plural(n-nVids(d),'image'):'',nVids(d)?plural(nVids(d),'video'):''].filter(Boolean).join(', ')}</span><span>${plural(d.followups.length,'follow-up')}</span></span></button>`;
   }
   box.innerHTML=h;
 }
@@ -890,6 +936,19 @@ async function paintViewer(){
     st.innerHTML='<div class="vmsg"><p>PDF document</p><button type="button" class="btn" id="vPdf">Open or share</button></div>';
     return;
   }
+  if(isVid(im.type)){
+    let u=null;try{u=await fullURL(im.id)}catch(e){}
+    if(viewer!==v||tok!==v.tok)return;
+    if(!u){st.innerHTML='<div class="vmsg"><p>This video is not on this device yet.</p></div>';return}
+    st.innerHTML=`<video src="${u}" controls playsinline preload="metadata"></video>`;
+    st.querySelector('video').onerror=async()=>{
+      let rec=null;try{rec=await getOne('images',im.id)}catch(e){}
+      if(viewer!==v||tok!==v.tok)return;
+      if(rec)v.file=new File([rec.data],(fileSafe(im.note)||'video')+'.'+extOf(rec.type),{type:rec.type});
+      st.innerHTML='<div class="vmsg"><p>This video’s format can’t play on this device.</p>'+(rec?'<button type="button" class="btn" id="vPdf">Save or share the video</button>':'')+'</div>';
+    };
+    return;
+  }
   let u=null;try{u=await fullURL(im.id)}catch(e){}
   if(viewer!==v||tok!==v.tok)return;
   st.innerHTML=u?`<img src="${u}" alt="${esc(im.kind)} image">`:'<div class="vmsg"><p>This image is not on this device.</p></div>';
@@ -921,7 +980,7 @@ function unbusy(b){b.disabled=false;if(b.dataset.html!=null){b.innerHTML=b.datas
 function cell(v){let s=v==null?'':String(v);if(/^[=+\-@]/.test(s))s=' '+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function exportCSV(){
   const all=sorted();if(!all.length){toast('There are no cases to export yet.');return}
-  const H=['Case date','Patient name','Age','Sex','File no.','Senior surgeon','Diagnosis','Operation','Operation date','History','Examination findings','Imaging findings','Images','Follow-up visits','Last follow-up','Follow-up notes'];
+  const H=['Case date','Patient name','Age','Sex','File no.','Senior surgeon','Diagnosis','Operation','Operation date','History','Examination findings','Imaging findings','Images and videos','Follow-up visits','Last follow-up','Follow-up notes'];
   const rows=all.map(d=>{const fu=[...d.followups].sort(byDate);return[d.date,d.name,d.age,d.sex,d.mrn,d.senior,d.diagnosis,d.operation,d.opDate,d.history,d.findings,d.imaging,nImgs(d),fu.length,fu.length?fu[fu.length-1].date:'',fu.map(f=>[f.date,podLabel(d.opDate,f.date),f.course].filter(Boolean).join(', ')+(f.notes?': '+f.notes:'')).join('\n')]});
   const csv='﻿'+[H,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
   saveFile(new File([csv],'neurosurgery-cases-'+today()+'.csv',{type:'text/csv'})).then(r=>{if(r==='downloaded')toast('Case list downloaded.')});
@@ -930,7 +989,7 @@ function reportHTML(d,uris){
   const row=(k,v)=>v&&String(v).trim()?`<tr><th>${esc(k)}</th><td dir="auto">${esc(v)}</td></tr>`:'';
   const txt=(h,v)=>v&&v.trim()?`<h2>${esc(h)}</h2><div class="t" dir="auto">${esc(v)}</div>`:'';
   const figs=list=>{const xs=list.filter(im=>uris[im.id]);return xs.length?`<div class="imgs">${xs.map(im=>`<figure><img src="${uris[im.id]}" alt="${esc(im.kind)}"><figcaption dir="auto"><b>${esc(im.kind)}</b> ${esc(im.note)}</figcaption></figure>`).join('')}</div>`:''};
-  const pdfs=list=>{const n=list.filter(im=>im.type==='application/pdf').length;return n?`<p class="m">${plural(n,'PDF document')} kept in the app.</p>`:''};
+  const pdfs=list=>{const n=list.filter(im=>im.type==='application/pdf').length,nv=list.filter(im=>isVid(im.type)).length;return(n?`<p class="m">${plural(n,'PDF document')} kept in the app.</p>`:'')+(nv?`<p class="m">${plural(nv,'video')} kept in the app.</p>`:'')};
   const fus=[...d.followups].sort(byDate);
   return`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.name||'Patient')} case report</title><style>
 body{font:15px/1.55 -apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Arial,sans-serif;color:#111;max-width:860px;margin:28px auto;padding:0 18px}
@@ -965,7 +1024,7 @@ async function caseReport(btn){
   try{
     const uris={};
     for(const im of [...c.images,...c.followups.flatMap(f=>f.images)]){
-      if(im.type==='application/pdf')continue;
+      if(im.type==='application/pdf'||isVid(im.type))continue;
       try{const rec=await getOne('images',im.id);if(!rec)continue;const u=await toDataURL(new Blob([rec.data],{type:rec.type||im.type}));if(/^data:image\//.test(u))uris[im.id]=u}catch(e){}
     }
     const file=new File([reportHTML(c,uris)],'case-'+(fileSafe(c.name.trim())||'patient')+'-'+(c.date||today())+'.html',{type:'text/html'});
@@ -976,18 +1035,22 @@ async function caseReport(btn){
 
 /* backup and restore: one .zip with cases.json and every image */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
-function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function crcUpd(c,u8){for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^(c>>>8);return c}
+function crc32(u8){return(crcUpd(0xFFFFFFFF,u8)^0xFFFFFFFF)>>>0}
 function zipper(){
   const enc=new TextEncoder(),cen=[],now=new Date();
   const tm=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF,dt=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
   let blob=new Blob([]),off=0,n=0;
   return{
-    add(name,data){
-      const nm=enc.encode(name),crc=crc32(data),sz=data.length,h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    async add(name,data){
+      let crc,sz;
+      if(data instanceof Blob){sz=data.size;let c=0xFFFFFFFF;for(let o=0;o<sz;o+=4194304)c=crcUpd(c,new Uint8Array(await data.slice(o,o+4194304).arrayBuffer()));crc=(c^0xFFFFFFFF)>>>0}
+      else{sz=data.length;crc=crc32(data)}
+      const nm=enc.encode(name),h=new DataView(new ArrayBuffer(30)),cd=new DataView(new ArrayBuffer(46));
       h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
       blob=new Blob([blob,h.buffer,nm,data]);
-      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
-      cen.push(c.buffer,nm);off+=30+nm.length+sz;n++;
+      cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint16(8,0x0800,true);cd.setUint16(12,tm,true);cd.setUint16(14,dt,true);cd.setUint32(16,crc,true);cd.setUint32(20,sz,true);cd.setUint32(24,sz,true);cd.setUint16(28,nm.length,true);cd.setUint32(42,off,true);
+      cen.push(cd.buffer,nm);off+=30+nm.length+sz;n++;
     },
     done(){let cs=0;for(const p of cen)cs+=p.byteLength;const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,n,true);e.setUint16(10,n,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([blob,...cen,e.buffer],{type:'application/zip'})}
   };
@@ -995,8 +1058,8 @@ function zipper(){
 async function buildBackup(){
   const list=[...cases.values()].map(c=>JSON.parse(JSON.stringify(c))),z=zipper(),ids=[...new Set(list.flatMap(allIds))];
   let n=0,miss=0;
-  for(const id of ids){const rec=await getOne('images',id);if(!rec){miss++;continue}z.add('images/'+id+'.'+extOf(rec.type),new Uint8Array(rec.data));n++}
-  z.add('cases.json',new TextEncoder().encode(JSON.stringify({app:'neuro-case-log',format:1,exportedAt:new Date().toISOString(),cases:list})));
+  for(const id of ids){const rec=await getOne('images',id);if(!rec){miss++;continue}await z.add('images/'+id+'.'+extOf(rec.type),rec.data instanceof Blob?rec.data:new Uint8Array(rec.data));n++}
+  await z.add('cases.json',new TextEncoder().encode(JSON.stringify({app:'neuro-case-log',format:1,exportedAt:new Date().toISOString(),cases:list})));
   return{blob:z.done(),cases:list.length,images:n,missing:miss};
 }
 async function startBackup(btn){
@@ -1058,8 +1121,11 @@ async function applyRestore(z,list,imgs){
       i++;if(i===1||i%5===0||i===ids.length)toast(`Restoring images: ${i} of ${ids.length}`,null,60000);
       if(await hasOne('images',id))continue;
       const hit=imgs.get(id);if(!hit){missing++;continue}
-      const buf=await (await z.read(hit.x)).arrayBuffer();
-      await putOne('images',{id,type:types.get(id)||typeOfExt(hit.ext),data:buf,thumb:null,size:buf.byteLength,at:Date.now()});
+      const raw=await z.read(hit.x),ty=types.get(id)||typeOfExt(hit.ext);
+      let data,thumb=null;
+      if(isVid(ty)){data=new Blob([raw],{type:ty});try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}}
+      else data=await raw.arrayBuffer();
+      await putOne('images',{id,type:ty,data,thumb,size:raw.size,at:Date.now()});
     }
     for(const c of list){await putOne('cases',JSON.parse(JSON.stringify(c)));cases.set(c.id,c);if(cur&&cur.id===c.id)cur=c}
     toast(`Restored ${plural(list.length,'case')}.`+(missing?` ${plural(missing,'image')} were not in the backup.`:''));
@@ -1070,7 +1136,7 @@ async function applyRestore(z,list,imgs){
 /* sync between your two devices through your own Supabase project.
    Every package is encrypted here (AES-256-GCM) with a key only the two paired devices hold,
    and it is deleted from Supabase as soon as the other device has collected it. */
-const PART=350000,WAIT_LIMIT=100e6;
+const PART=350000,WAIT_LIMIT=100e6,CHUNK=3*1048576;
 let sync=null,skey=null,syncBusy=false,syncAgain=false,syncT=0,syncErr='',syncMsg='',spState=null,scanStream=null,scanTimer=0;
 const sentCase=new Map(),knownImg=new Set(),tombs=new Map(),gotImgs=new Set();
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -1174,9 +1240,32 @@ async function applyMsg(h,bin){
     if(recs.length)await write('sync',s=>recs.forEach(r=>s.put(r)));
     return false;
   }
-  if(h.t==='img'&&typeof h.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(h.id)){
-    if(!(await hasOne('images',h.id))){await putOne('images',{id:h.id,type:String(h.type||'image/jpeg'),data:bin.buffer,thumb:null,size:bin.byteLength,at:Date.now()});gotImgs.add(h.id)}
+  if(h.t==='img'&&okId(h.id)){
+    if(!(await hasOne('images',h.id))){
+      const ty=String(h.type||'image/jpeg');
+      if(isVid(ty)){const data=new Blob([bin],{type:ty});let thumb=null;try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}await putOne('images',{id:h.id,type:ty,data,thumb,size:data.size,at:Date.now()})}
+      else await putOne('images',{id:h.id,type:ty,data:bin.buffer,thumb:null,size:bin.byteLength,at:Date.now()});
+      gotImgs.add(h.id);
+    }
     if(!knownImg.has(h.id)){knownImg.add(h.id);await putSync({k:'i:'+h.id})}
+    return false;
+  }
+  if(h.t==='chunk'&&okId(h.id)){
+    /* a large file (usually a video) arrives in pieces; it is put together once every piece is here */
+    const n=Math.floor(+h.n||0),i=Math.floor(+h.i),pre='p:'+h.id+':';
+    if(!(n>0&&n<100000&&i>=0&&i<n))return false;
+    if(await hasOne('images',h.id)){if(!knownImg.has(h.id)){knownImg.add(h.id);await putSync({k:'i:'+h.id})}return false}
+    await putSync({k:pre+String(i).padStart(6,'0'),data:new Blob([bin])});
+    const keys=await rq(idb.transaction('sync','readonly').objectStore('sync').getAllKeys(IDBKeyRange.bound(pre,pre+'￿')));
+    if(keys.length>=n){
+      const ty=String(h.type||'video/mp4'),parts=[];
+      for(const k of keys.sort()){const r=await getOne('sync',k);if(r&&r.data)parts.push(r.data)}
+      const data=new Blob(parts,{type:ty});let thumb=null;
+      if(isVid(ty)){try{const v=await videoThumb(data);thumb=v&&v.thumb||null}catch(e){}}
+      await putOne('images',{id:h.id,type:ty,data,thumb,size:data.size,at:Date.now()});
+      await delMany('sync',keys);gotImgs.add(h.id);
+      if(!knownImg.has(h.id)){knownImg.add(h.id);await putSync({k:'i:'+h.id})}
+    }
     return false;
   }
   if(h.t==='case'&&h.c&&typeof h.c.id==='string'){
@@ -1223,9 +1312,21 @@ async function send(){
       if(knownImg.has(id))continue;
       if(waiting>WAIT_LIMIT)return{full:true};
       const rec=await getOne('images',id);if(!rec)continue;
-      waiting+=await sendPacket({t:'img',id,type:rec.type},rec.data);
+      const blob=asBlob(rec.data,rec.type);
+      if(blob.size<=CHUNK)waiting+=await sendPacket({t:'img',id,type:rec.type},await blob.arrayBuffer());
+      else{
+        /* large files go in 3 MB pieces, and pick up where they left off if sync stops part-way */
+        const parts=Math.ceil(blob.size/CHUNK),prog=await getOne('sync','v:'+id).catch(()=>null);
+        for(let i=prog&&prog.next||0;i<parts;i++){
+          if(waiting>WAIT_LIMIT)return{full:true};
+          waiting+=await sendPacket({t:'chunk',id,type:rec.type,i,n:parts},await blob.slice(i*CHUNK,(i+1)*CHUNK).arrayBuffer());
+          await putSync({k:'v:'+id,next:i+1});
+          syncMsg=`Sending ${isVid(rec.type)?'a video':'a large file'}: ${Math.round((i+1)/parts*100)}%`;paintSync();
+        }
+        delMany('sync',['v:'+id]).catch(()=>{});
+      }
       knownImg.add(id);await putSync({k:'i:'+id});
-      n++;syncMsg=`Sending images: ${n}`;paintSync();
+      n++;syncMsg=`Sending images and videos: ${n}`;paintSync();
     }
     if(waiting>WAIT_LIMIT)return{full:true};
     if(!cases.has(c.id))continue;
@@ -1488,7 +1589,7 @@ $('#vKind').onchange=()=>{const im=vImg();if(im){im.kind=$('#vKind').value;markD
 $('#vNote').oninput=()=>{const im=vImg();if(im){im.note=$('#vNote').value;markDirty(viewer.c)}};
 $('#vStage').addEventListener('click',e=>{if(e.target.tagName==='IMG')$('#vStage').classList.toggle('z')});
 let tx0=null;
-$('#vStage').addEventListener('touchstart',e=>{tx0=e.touches.length===1&&!$('#vStage').classList.contains('z')?e.touches[0].clientX:null},{passive:true});
+$('#vStage').addEventListener('touchstart',e=>{tx0=e.touches.length===1&&!$('#vStage').classList.contains('z')&&e.target.tagName!=='VIDEO'?e.touches[0].clientX:null},{passive:true});
 $('#vStage').addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50)vNav(dx<0?1:-1)});
 
 /* start */

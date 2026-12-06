@@ -1,6 +1,6 @@
 # Case Log
 
-A neurosurgery case log that runs as an app on your phone and computer: patient details, date and senior surgeon, history, examination, MRI/CT/X-ray images, operation, and post-op follow-up visits.
+A neurosurgery case log that runs as an app on your phone and computer: patient details, date and senior surgeon, history, examination, MRI/CT/X-ray images and videos, operation, and post-op follow-up visits.
 
 - **Patient records never live here.** This repository holds only the app's code. Cases and images are saved in each device's own storage.
 - **Sync (optional)** between your iPhone and computer goes through your own Supabase project. Everything is encrypted on the device first, with a key only your two devices hold, and Supabase deletes each item once the other device has collected it.
